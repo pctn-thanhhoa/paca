@@ -8,6 +8,8 @@
   var LOAI = window.PACA_LOAI || 'TAT_CA';
   /** Chế độ xem (mã 000000): xem nội dung đơn vị đã gửi trên máy chủ, chỉ xem, không nhập, không gửi. */
   var XEM = /[?&]xem=1/.test(location.search);
+  /** Chế độ mẫu (?mau=XA): xem đơn vị mẫu đã nhập đầy đủ để tham khảo. Dữ liệu tĩnh ở mau/mau-du-lieu.js, không đọc, không ghi dữ liệu trên máy chủ. */
+  var MAU = (location.search.match(/[?&]mau=([A-Z]{1,8})(?![A-Za-z0-9])/) || [])[1] || '';
   var DEMO = /[?&]demo=1/.test(location.search) || (XEM && !(window.PACA_CONFIG || {}).WEB_APP_URL);
   window.PACA_XEM = XEM;
   var MA_XEM = '000000';
@@ -124,7 +126,7 @@
   }
 
   function logout(expired) {
-    if (XEM) { location.href = 'nhap-lieu.html'; return; }
+    if (XEM || MAU) { location.href = 'nhap-lieu.html'; return; }
     if (st.token && !expired) api('dangXuat', {}).catch(function () {});
     if (expired) luuNhap(); else xoaNhap();
     st.token = ''; st.hs = null; st.dirty = false;
@@ -147,7 +149,8 @@
     renderVuViec();
     updateProgress();
     hoiKhoiPhuc();
-    msg(hs.duocSua ? 'Nhập số liệu rồi bấm "Gửi dữ liệu" (Ctrl+S). Trước hạn, đơn vị được cập nhật, sửa chữa, thay thế tài liệu và gửi lại nhiều lần.' : hs.lyDoKhoa, hs.duocSua ? '' : 'warn');
+    msg(hs.duocSua ? 'Nhập số liệu rồi bấm "Gửi dữ liệu" (Ctrl+S). Trước hạn, đơn vị được cập nhật, sửa chữa, thay thế tài liệu và gửi lại nhiều lần.' :
+      hs.mau ? 'Đơn vị mẫu để tham khảo: chỉ xem, không nhập, không gửi được dữ liệu.' : hs.lyDoKhoa, hs.duocSua ? '' : 'warn');
   }
 
   function statusBadge(tt) {
@@ -239,6 +242,7 @@
         (can ? '<button type="button" class="btn nho vien" data-del="' + esc(f.fileId) + '" data-ma="' + esc(tc.ma) + '">Xóa</button>' : '') + '</li>';
     }).join('');
     if (list && st.hs.xem) list += '<li class="muted">Chế độ xem chỉ hiện tên tệp; tệp minh chứng không mở được từ đây.</li>';
+    if (list && st.hs.mau) list += '<li class="muted">Bấm vào tên tệp để mở tài liệu mẫu. Khi nộp thật, ghép tất cả văn bản của tiêu chí thành 01 tệp PDF rồi tải lên.</li>';
     return '<div class="files" id="files_' + tc.ma.replace(/\W/g, '_') + '"><b>' + PACA_NHAN_TEP + '</b>' +
       '<ul>' + (list || '<li class="muted">Chưa có tệp.</li>') + '</ul>' +
       (can ? '<p class="muted" style="margin:4px 0">Ghép tất cả văn bản, tài liệu minh chứng của tiêu chí thành <b>01 tệp PDF</b> rồi tải lên. Tải tệp mới sẽ <b>thay thế</b> tệp đang có.</p>' : '') +
@@ -589,7 +593,42 @@
     });
   }
 
+  /** Đơn vị mẫu: dựng biểu từ dữ liệu tĩnh PACA_MAU (tệp mau/mau-du-lieu.js) bằng chính bảng tiêu chí của hệ thống. */
+  function startMau() {
+    document.body.insertAdjacentHTML('afterbegin', '<div class="mau-flag">ĐƠN VỊ MẪU THAM KHẢO - chỉ xem, không nhập, không gửi được dữ liệu; bấm vào tên tệp để mở tài liệu mẫu. ' +
+      'Để nhập thật: <a href="nhap-lieu.html">đăng nhập bằng mã truy cập của đơn vị</a>.</div>');
+    bindGlobal();
+    var m = (window.PACA_MAU || {})[MAU];
+    if (!m) { initLogin(); $('#loginNote').innerHTML = '<div class="alert err">Không tìm thấy đơn vị mẫu.</div>'; return; }
+    var u = Object.assign({ hoatDong: true }, m.donVi), data = {}, files = {};
+    Object.keys(m.duLieu || {}).forEach(function (k) { data[k] = { values: Object.assign({}, m.duLieu[k]) }; });
+    Object.keys(m.tep || {}).forEach(function (k) {
+      files[k] = m.tep[k].map(function (f, i) {
+        return { fileId: 'mau', ten: pacaTenTep(u, i + 1, f.tenGoc), tenGoc: f.tenGoc, kb: f.kb, thoiGian: 'tài liệu mẫu',
+          url: 'https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view' };
+      });
+    });
+    var t = m.thongTin || {};
+    showForm({ success: true, mau: true,
+      donVi: { ma: u.ma, ten: u.ten, loai: u.loai, nhom: u.nhom || '', trangThai: 'Ví dụ mẫu', nopLuc: '', nguoiNhap: t.nguoiNhap || '', dienThoai: t.dienThoai || '', email: t.email || '' },
+      duocSua: false, lyDoKhoa: m.luuY || 'Đơn vị mẫu để tham khảo: chỉ xem, không nhập, không gửi được dữ liệu.',
+      hanNop: 'theo thông báo của Thanh tra tỉnh', kySoLieu: '15/12/2025 - 14/12/2026', nam: '2026',
+      nhom: pacaGroupNames(), tieuChi: pacaFormList(u, data, files),
+      coSoVuViec: pacaCoSoVuViec(u), vuViecFields: PACA_VU_VIEC_FIELDS, vuViec: m.vuViec || [] });
+    $('#btnLogout').textContent = 'Về trang đăng nhập';
+    // Ô chữ giãn hết nội dung để đọc trọn ví dụ (toggle không nổi bọt nên bắt ở pha capture)
+    var gian = function (d) { d.querySelectorAll('textarea').forEach(function (x) { x.style.height = 'auto'; x.style.height = (x.scrollHeight + 4) + 'px'; }); };
+    document.addEventListener('toggle', function (e) { if (e.target.open && e.target.querySelectorAll) gian(e.target); }, true);
+    var dau = $('details.tc'); if (dau) dau.open = true;
+    // Kỳ số liệu, hạn gửi lấy theo cấu hình hiện hành của máy chủ (không được thì giữ câu mặc định)
+    if (URL_API) api('danhMuc', { loai: 'XA' }).then(function (res) {
+      if (res.hanNop) { st.hs.hanNop = res.hanNop; $('#hanNop2').textContent = res.hanNop; }
+      if (res.kySoLieu) { st.hs.kySoLieu = res.kySoLieu; $('#kySoLieu2').textContent = res.kySoLieu; }
+    }).catch(function () {});
+  }
+
   function start() {
+    if (MAU) { startMau(); return; }
     if (XEM) document.body.insertAdjacentHTML('afterbegin', '<div class="demo-flag">CHẾ ĐỘ XEM - nội dung đơn vị đã gửi, để tham khảo; không nhập, không gửi được dữ liệu. ' +
       'Để nhập thật: <a href="index.html" style="color:#fff;text-decoration:underline">đăng nhập bằng mã truy cập của đơn vị</a>.</div>');
     else if (DEMO) document.body.insertAdjacentHTML('afterbegin', '<div class="demo-flag">CHẾ ĐỘ THỬ NGHIỆM - dữ liệu chỉ lưu trên trình duyệt này, không gửi về máy chủ. Mã truy cập thử: DEMO</div>');
@@ -611,7 +650,19 @@
     }
   }
 
-  if (DEMO && !window.PACA_DEMO_API) {
+  function napTep(src) {
+    return new Promise(function (res, rej) {
+      var x = document.createElement('script');
+      x.src = src; x.onload = res; x.onerror = function () { rej(new Error('Không nạp được ' + src)); };
+      document.head.appendChild(x);
+    });
+  }
+  if (MAU) {
+    // bảng tiêu chí, hướng dẫn (các tệp gas/ do demo-loader nạp) rồi tới dữ liệu mẫu
+    napTep('demo/demo-loader.js').then(function () { return window.PACA_DEMO_READY; })
+      .then(function () { return napTep('mau/mau-du-lieu.js?v=mau1'); })
+      .then(start, function (e) { $('#loginNote').innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
+  } else if (DEMO && !window.PACA_DEMO_API) {
     var s = document.createElement('script');
     s.src = 'demo/demo-loader.js';
     s.onload = function () { window.PACA_DEMO_READY.then(start); };

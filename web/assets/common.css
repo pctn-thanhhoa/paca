@@ -52,6 +52,11 @@ details.tc>summary .diem{color:var(--mo);font-size:13px;white-space:nowrap}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .dirty-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--vang);margin-right:4px}
 .demo-flag{background:#7c3aed;color:#fff;text-align:center;font-size:13px;padding:4px}
+.mau-flag{background:#b91c1c;color:#fff;text-align:center;font-weight:700;font-size:14px;padding:6px 10px}
+.mau-flag a{color:#fff;text-decoration:underline}
+.mau-links{margin-top:14px;padding:10px 12px;border:1px solid #fca5a5;background:#fef2f2;border-radius:8px}
+.mau-links b{color:#b91c1c}
+.mau-links a{color:#b91c1c;font-weight:700;display:inline-block;margin:4px 18px 0 0}
 .vv{border:1px solid var(--vien);border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#fbfdff}
 .vv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px;margin-top:6px}
 .vv-grid .rong{grid-column:1/-1}
