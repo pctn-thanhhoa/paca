@@ -293,7 +293,7 @@
         tc.fields.map(function (f) { return inputHtml(tc, f, dis); }).join('') +
         filesHtml(tc) + '</div><div>' + hdHtml(tc) + '</div></div></details>';
     });
-    if (!hs.tieuChi.length) html = '<div class="alert info">Đơn vị chưa được giao tiêu chí nào trên hệ thống. Nếu Thanh tra tỉnh đề nghị cung cấp số liệu, vui lòng liên hệ nhóm Zalo "Nhóm nhập liệu TD, GQKNTC, TT, Thanh tra CQ 2 cấp" (https://zalo.me/g/ksevyr941).</div>';
+    if (!hs.tieuChi.length) html = '<div class="alert info">Đơn vị chưa được giao tiêu chí nào trên hệ thống. Nếu Thanh tra tỉnh đề nghị cung cấp số liệu, vui lòng liên hệ nhóm Zalo "Nhóm nhập liệu TD, GQKNTC, TT, Thanh tra CQ 2 cấp" (https://zalo.me/g/ypzuxoni9udlf0rzyspe).</div>';
     $('#criteria').innerHTML = html;
     $$('#criteria [data-ma][data-k]').forEach(function (el) {
       el.addEventListener('input', onEdit);
