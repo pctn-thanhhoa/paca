@@ -74,7 +74,7 @@ var PACA_HUONG_DAN = {
   "yeuCau": "Liệt kê chi tiết danh sách các sở, xã có văn bản báo cáo và phải thực hiện Chương trình tiết kiệm, chống lãng phí trong năm được đánh giá; nội dung báo cáo gồm có các nhiệm vụ đã hoàn thành đúng hạn và tài liệu chứng minh kết quả.",
   "doiTuong": "Các sở, ban, ngành, đơn vị và UBND xã, phường thuộc diện thực hiện.",
   "canCu": "Mục IV.1 Chương trình ban hành kèm Quyết định 210/QĐ-UBND.",
-  "taiLieu": "Chương trình của đơn vị và văn bản báo cáo kết quả thực hiện Chương trình. Trước 20/12/2026 gửi kết quả trong kỳ đánh giá; báo cáo năm gửi Sở Tài chính trước 15/01/2027 theo Quyết định 210.",
+  "taiLieu": "Chương trình của đơn vị và văn bản báo cáo kết quả thực hiện Chương trình. Trước 30/12/2026 gửi kết quả trong kỳ đánh giá; báo cáo năm gửi Sở Tài chính trước 15/01/2027 theo Quyết định 210.",
   "huongDan": ""
  },
  "A.2.4.1": {
@@ -410,7 +410,7 @@ var PACA_HUONG_DAN = {
   "yeuCau": "Thời gian gửi báo cáo của UBND cấp tỉnh.",
   "doiTuong": "UBND tỉnh đối với báo cáo tự đánh giá; các đơn vị tham gia cung cấp hồ sơ.",
   "canCu": "Điều 11 và tiêu chí E.1 Phụ lục II Quyết định 47/2026/QĐ-TTg; công văn Thanh tra tỉnh kèm phụ biểu.",
-  "taiLieu": "Báo cáo công tác PCTNLPTC, báo cáo phục vụ tự đánh giá và tài liệu Tài liệu minh chứng; gửi Thanh tra tỉnh chậm nhất ngày 20/12/2026 theo công văn triển khai.",
+  "taiLieu": "Báo cáo công tác PCTNLPTC, báo cáo phục vụ tự đánh giá và tài liệu Tài liệu minh chứng; gửi Thanh tra tỉnh chậm nhất ngày 30/12/2026 theo công văn triển khai.",
   "huongDan": ""
  },
  "E.2": {

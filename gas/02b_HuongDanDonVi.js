@@ -32,7 +32,7 @@ var PACA_HD_DON_VI = {
     tl: ['Báo cáo kết quả thực hiện Chương trình THTK, CLP năm 2026 của đơn vị (số liệu trong kỳ đánh giá), có nêu nhiệm vụ đã hoàn thành đúng hạn',
       'Tài liệu chứng minh kết quả nêu trong báo cáo (nếu có)'],
     loi: 'Không dùng báo cáo 6 tháng, 9 tháng thay cho báo cáo năm.',
-    luuY: 'Trước 20/12/2026 gửi kết quả trong kỳ đánh giá; báo cáo năm gửi Sở Tài chính trước 15/01/2027 theo Quyết định 210/QĐ-UBND.' },
+    luuY: 'Trước 30/12/2026 gửi kết quả trong kỳ đánh giá; báo cáo năm gửi Sở Tài chính trước 15/01/2027 theo Quyết định 210/QĐ-UBND.' },
   'A.2.4.1': {
     loi: 'Chỉ nộp kế hoạch PCTN chung không có mục tuyên truyền: kế hoạch phải có nội dung tuyên truyền, PBGDPL về PCTNLPTC.',
     qd: 'Đơn vị ban hành kế hoạch tuyên truyền, phổ biến, giáo dục pháp luật về PCTNLPTC năm 2026.',
