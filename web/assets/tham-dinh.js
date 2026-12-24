@@ -57,6 +57,12 @@
   }
 
   function logout(expired) {
+    if (!expired && ghepTep.dsCho().length && !st.xacNhanThoat) {
+      st.xacNhanThoat = true; setTimeout(function () { st.xacNhanThoat = false; }, 6000);
+      msg('Còn tệp đã chọn nhưng CHƯA tải lên ở mục: ' + ghepTep.dsCho().join(', ') + '. Bấm "Đăng xuất" lần nữa nếu vẫn muốn thoát.', 'warn');
+      return;
+    }
+    if (!expired) ghepTep.xoaHet();
     if (st.token && !expired) api('tdDangXuat', {}).catch(function () {});
     st.token = ''; sessionStorage.removeItem(KEY);
     $('#main').classList.add('hidden'); $('#loginCard').classList.remove('hidden');
@@ -261,7 +267,7 @@
         '<button type="button" class="btn nho vien" data-tdel="' + esc(f.fileId) + '">Xóa</button></li>';
     }).join('');
     return '<div class="files" data-tfiles="' + esc(it.ma) + '"><b>' + PACA_NHAN_TEP + '</b><ul>' + (list || '<li class="muted">Chưa có tệp.</li>') +
-      '</ul><input type="file" accept="application/pdf,.pdf" data-tup="' + esc(it.ma) + '"></div>';
+      '</ul><p class="muted" style="margin:4px 0">Chọn <b>một hoặc nhiều tệp PDF</b>, xếp đúng thứ tự; hệ thống <b>tự ghép thành 01 tệp</b> khi tải lên. Lần tải lên sau sẽ <b>thay thế</b> tệp đang có, vì vậy khi bổ sung tài liệu phải chọn lại đủ các tệp.</p>' + ghepTep.html(it.ma) + '</div>';
   }
 
   function tinhCoVb(it) { return !!String(it.vanBan || '').trim() && (it.files || []).length > 0; }
@@ -313,7 +319,6 @@
         tinhFiles(it) + '</div><div>' + hdTinhHtml(it, h) + '</div></div></details>';
     });
     $('#tinhItems').innerHTML = html;
-    $$('#tinhItems [data-tup]').forEach(function (el) { el.addEventListener('change', onTinhUpload); });
   }
 
   function renderBang() {
@@ -347,6 +352,7 @@
       $('[data-tky="' + ma + '"]').textContent = 'Cập nhật: ' + res.nguoi;
       msg(res.message + ' Bảng điểm đã cập nhật.', 'ok');
       capNhatTinh(ma);
+      if (ghepTep.dsCho().indexOf(ma) >= 0) ghepTep.gui(ma); // còn tệp đã chọn chưa tải
     }).catch(function (e) { msg('Chưa lưu được: ' + e.message, 'err'); });
   }
 
@@ -354,28 +360,20 @@
     var it = itBy(ma); it.files = files;
     var box = $('[data-tfiles="' + ma + '"]'), tmp = document.createElement('div');
     tmp.innerHTML = tinhFiles(it); box.replaceWith(tmp.firstChild);
-    $('[data-tup="' + ma + '"]').addEventListener('change', onTinhUpload);
     capNhatTinh(ma);
   }
 
-  function onTinhUpload(e) {
-    var input = e.target, ma = input.dataset.tup, files = Array.prototype.slice.call(input.files || []);
-    var chain = Promise.resolve();
-    files.forEach(function (file) {
-      chain = chain.then(function () {
-        if (!/\.pdf$/i.test(file.name)) { msg('Bỏ qua "' + file.name + '": chỉ nhận PDF.', 'warn'); return; }
-        if (file.size > PACA_FILE_MB * 1048576) { msg('Bỏ qua "' + file.name + '": vượt quá ' + PACA_FILE_MB + ' MB.', 'warn'); return; }
-        msg('Đang tải lên "' + file.name + '"...', 'info');
-        return new Promise(function (ok, ko) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1]); }; r.onerror = ko; r.readAsDataURL(file); })
-          .then(function (b64) { return api('tdTaiLenTinh', { ma: ma, tenFile: file.name, base64: b64 }); })
-          .then(function (res) { refreshTinhFiles(ma, res.files); msg(res.message, 'ok'); })
-          .catch(function (err) { msg('Lỗi tải lên: ' + err.message, 'err'); });
-      });
-    });
-  }
+  /** Bộ chọn, ghép và tải tệp minh chứng cấp tỉnh (ghep-tep.js). */
+  var ghepTep = window.PACA_GHEP.tao({
+    vung: $('#tinhItems'), msg: msg,
+    coTep: function (ma) { return (itBy(ma).files || []).length > 0; },
+    gui: function (ma, ten, b64) { return api('tdTaiLenTinh', { ma: ma, tenFile: ten, base64: b64 }); },
+    xong: function (ma, res) { refreshTinhFiles(ma, res.files); }
+  });
 
   // ---------- Khởi động ----------
   function bind() {
+    window.addEventListener('beforeunload', function (e) { if (ghepTep.dsCho().length) { e.preventDefault(); e.returnValue = ''; } });
     $('#btnLogin').addEventListener('click', doLogin);
     $('#tabDonVi').addEventListener('click', function () { showTab(false); });
     $('#tabTinh').addEventListener('click', function () { showTab(true); });

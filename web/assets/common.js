@@ -127,6 +127,12 @@
 
   function logout(expired) {
     if (XEM || MAU) { location.href = 'nhap-lieu.html'; return; }
+    if (!expired && ghepTep.dsCho().length && !st.xacNhanThoat) {
+      st.xacNhanThoat = true; setTimeout(function () { st.xacNhanThoat = false; }, 6000);
+      msg('Còn tệp đã chọn nhưng CHƯA tải lên ở tiêu chí: ' + ghepTep.dsCho().join(', ') + '. Bấm "Đăng xuất" lần nữa nếu vẫn muốn thoát.', 'warn');
+      return;
+    }
+    if (!expired) ghepTep.xoaHet();
     if (st.token && !expired) api('dangXuat', {}).catch(function () {});
     if (expired) luuNhap(); else xoaNhap();
     st.token = ''; st.hs = null; st.dirty = false;
@@ -139,6 +145,8 @@
 
   // ---------------- Biểu mẫu ----------------
   function showForm(hs) {
+    if (st.dvTruoc !== hs.donVi.ma) ghepTep.xoaHet(); // đăng nhập đơn vị khác: bỏ tệp đang chờ
+    st.dvTruoc = hs.donVi.ma;
     st.hs = hs; st.dirty = false;
     st.vv = (hs.vuViec || []).map(function (r) { var o = Object.assign({}, r); delete o.stt; return o; });
     $('#loginCard').classList.add('hidden');
@@ -225,9 +233,9 @@
   function hdHtml(tc) {
     var h = tc.hdDv || {}, parts = [];
     if (h.qd) parts.push('<p><b>Quyết định 47 yêu cầu:</b> ' + esc(h.qd) + '</p>');
-    if (tc.kieu === 'dv') parts.push('<p><b>Cách nhập:</b> ghi số, ký hiệu, ngày, trích yếu các văn bản dưới đây vào ô "Văn bản, tài liệu minh chứng", bấm Gửi dữ liệu và tải lên <b>01 tệp PDF ghép tất cả</b> các văn bản đó (theo thứ tự đã ghi). Đã tải tệp minh chứng là đơn vị <b>đã thực hiện</b>. Không thuộc diện thì đánh dấu ô "không thuộc diện" và ghi lý do.</p>');
+    if (tc.kieu === 'dv') parts.push('<p><b>Cách nhập:</b> ghi số, ký hiệu, ngày, trích yếu các văn bản dưới đây vào ô "Văn bản, tài liệu minh chứng", chọn tệp PDF của <b>tất cả</b> các văn bản đó (xếp theo thứ tự đã ghi), bấm Ghép và tải lên, rồi bấm Gửi dữ liệu. Đã tải tệp minh chứng là đơn vị <b>đã thực hiện</b>. Không thuộc diện thì đánh dấu ô "không thuộc diện" và ghi lý do.</p>');
     else if (h.lam) parts.push('<p><b>Cách nhập:</b> ' + esc(h.lam) + '</p>');
-    if ((h.tl || []).length) parts.push('<p><b>Văn bản, tài liệu cần tải lên</b> (ban hành trong kỳ 15/12/2025 – 14/12/2026; ghép thành 01 tệp PDF):</p><ul>' + h.tl.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
+    if ((h.tl || []).length) parts.push('<p><b>Văn bản, tài liệu cần tải lên</b> (ban hành trong kỳ 15/12/2025 – 14/12/2026; chọn được nhiều tệp PDF, hệ thống tự ghép):</p><ul>' + h.tl.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
     if (h.loi) parts.push('<p class="loi"><b>Tránh lỗi:</b> ' + esc(h.loi) + '</p>');
     if (h.luuY) parts.push('<p><b>Lưu ý:</b> ' + esc(h.luuY) + '</p>');
     if (h.canCu) parts.push('<p class="muted"><b>Căn cứ:</b> ' + esc(h.canCu) + '</p>');
@@ -242,11 +250,31 @@
         (can ? '<button type="button" class="btn nho vien" data-del="' + esc(f.fileId) + '" data-ma="' + esc(tc.ma) + '">Xóa</button>' : '') + '</li>';
     }).join('');
     if (list && st.hs.xem) list += '<li class="muted">Chế độ xem chỉ hiện tên tệp; tệp minh chứng không mở được từ đây.</li>';
-    if (list && st.hs.mau) list += '<li class="muted">Bấm vào tên tệp để mở tài liệu mẫu. Khi nộp thật, ghép tất cả văn bản của tiêu chí thành 01 tệp PDF rồi tải lên.</li>';
+    if (list && st.hs.mau) list += '<li class="muted">Bấm vào tên tệp để mở tài liệu mẫu. Khi nộp thật, chọn tệp PDF của tất cả văn bản thuộc tiêu chí, hệ thống tự ghép thành 01 tệp khi tải lên.</li>';
     return '<div class="files" id="files_' + tc.ma.replace(/\W/g, '_') + '"><b>' + PACA_NHAN_TEP + '</b>' +
       '<ul>' + (list || '<li class="muted">Chưa có tệp.</li>') + '</ul>' +
-      (can ? '<p class="muted" style="margin:4px 0">Ghép tất cả văn bản, tài liệu minh chứng của tiêu chí thành <b>01 tệp PDF</b> rồi tải lên. Tải tệp mới sẽ <b>thay thế</b> tệp đang có.</p>' : '') +
-      (can ? '<input type="file" accept="application/pdf,.pdf" data-up="' + esc(tc.ma) + '">' : '') + '</div>';
+      (can ? '<p class="muted" style="margin:4px 0">Chọn <b>một hoặc nhiều tệp PDF</b> (văn bản, tài liệu minh chứng của tiêu chí), xếp đúng thứ tự; hệ thống <b>tự ghép thành 01 tệp</b> khi tải lên. Lần tải lên sau sẽ <b>thay thế</b> tệp đang có, vì vậy khi bổ sung tài liệu phải chọn lại đủ các tệp.</p>' : '') +
+      (can ? ghepTep.html(tc.ma) : '') + '</div>';
+  }
+
+  /** Bộ chọn, ghép và tải tệp minh chứng (ghep-tep.js). */
+  var ghepTep = window.PACA_GHEP.tao({
+    vung: $('#criteria'), msg: msg,
+    coTep: function (ma) { return !!(st.hs && (tcByMa(ma).files || []).length); },
+    gui: function (ma, ten, b64) { return api('taiLen', { ma: ma, tenFile: ten, base64: b64 }); },
+    xong: function (ma, res) { if (!st.hs) return; var tc = tcByMa(ma); tc.files = res.files; refreshFiles(tc); }
+  });
+
+  /** Nút "Gửi dữ liệu": gửi số liệu, sau đó ghép và tải lên các tệp đã chọn mà chưa tải. */
+  function guiHet() {
+    if (st.saving) return;
+    save(false).then(function () {
+      if (!ghepTep.dsCho().length) return;
+      return ghepTep.guiTatCa().then(function (kq) {
+        if (kq.loi.length) { if (kq.loi.length + kq.xong.length > 1) msg('Đã gửi số liệu. Chưa tải lên được tệp của tiêu chí: ' + kq.loi.join(', ') + '. Mở tiêu chí, bấm nút tải lên để xem lỗi cụ thể.', 'err'); }
+        else if (kq.xong.length) msg('Đã gửi dữ liệu và tải lên tệp minh chứng của tiêu chí: ' + kq.xong.join(', ') + '.', 'ok');
+      });
+    }).catch(function () {});
   }
 
   function isFilled(tc) {
@@ -303,7 +331,6 @@
       el.addEventListener('input', onEdit);
       el.addEventListener('change', onEdit);
     });
-    $$('#criteria [data-up]').forEach(function (el) { el.addEventListener('change', onUpload); });
     $('#criteria').onclick = onDeleteClick;
   }
 
@@ -418,43 +445,11 @@
   }
 
 
-  function onUpload(e) {
-    var input = e.target, ma = input.dataset.up, files = Array.prototype.slice.call(input.files || []);
-    var maxB = PACA_FILE_MB * 1024 * 1024;
-    var chain = Promise.resolve();
-    files.forEach(function (file) {
-      chain = chain.then(function () {
-        if (!/\.pdf$/i.test(file.name)) { msg('Bỏ qua "' + file.name + '": chỉ nhận tệp PDF.', 'warn'); return; }
-        if (file.size > maxB) { msg('Bỏ qua "' + file.name + '": vượt quá ' + PACA_FILE_MB + ' MB.', 'warn'); return; }
-        msg('Đang tải lên "' + file.name + '"...', 'info');
-        return readB64(file).then(function (b64) {
-          return api('taiLen', { ma: ma, tenFile: file.name, base64: b64 });
-        }).then(function (res) {
-          var tc = tcByMa(ma); tc.files = res.files;
-          refreshFiles(tc);
-          msg(res.message, 'ok');
-        }).catch(function (err) { msg('Lỗi tải lên "' + file.name + '": ' + err.message, 'err'); });
-      });
-    });
-    chain.then(function () { input.value = ''; });
-  }
-
-  function readB64(file) {
-    return new Promise(function (resolve, reject) {
-      var r = new FileReader();
-      r.onload = function () { resolve(String(r.result).split(',')[1]); };
-      r.onerror = function () { reject(new Error('Không đọc được tệp.')); };
-      r.readAsDataURL(file);
-    });
-  }
-
   function refreshFiles(tc) {
     var box = $('#files_' + tc.ma.replace(/\W/g, '_'));
     var tmp = document.createElement('div');
     tmp.innerHTML = filesHtml(tc);
     box.replaceWith(tmp.firstChild);
-    var up = $('[data-up="' + tc.ma + '"]');
-    if (up) up.addEventListener('change', onUpload);
     var sum = $('details[data-tc="' + tc.ma + '"] .chips');
     if (sum) sum.innerHTML = chips(tc);
   }
@@ -563,7 +558,7 @@
 
   function bindGlobal() {
     $('#btnWord').addEventListener('click', function () { exportPhieu('word'); });
-    $('#btnSave').addEventListener('click', function () { save(false).catch(function () {}); });
+    $('#btnSave').addEventListener('click', guiHet);
     $('#btnLogout').addEventListener('click', function () { logout(false); });
     $('#btnExpand').addEventListener('click', function () {
       var open = $$('details.tc').some(function (d) { return !d.open; });
@@ -579,7 +574,7 @@
       if (first) first.scrollIntoView({ behavior: 'smooth' }); else msg('Đã nhập đủ các tiêu chí.', 'ok');
     });
     ['#nguoiNhap', '#dienThoai', '#email'].forEach(function (s) { $(s).addEventListener('input', function () { markDirty(true); }); });
-    window.addEventListener('beforeunload', function (e) { if (st.dirty) { luuNhap(); e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', function (e) { if (st.dirty) luuNhap(); if (st.dirty || ghepTep.dsCho().length) { e.preventDefault(); e.returnValue = ''; } });
     var bao = function () {
       var off = navigator.onLine === false;
       $('#netNote').classList.toggle('hidden', !off);
@@ -589,7 +584,7 @@
     window.addEventListener('online', bao);
     if (navigator.onLine === false) $('#netNote').classList.remove('hidden');
     document.addEventListener('keydown', function (e) {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's' && st.hs && st.hs.duocSua) { e.preventDefault(); save(false).catch(function () {}); }
+      if ((e.ctrlKey || e.metaKey) && e.key === 's' && st.hs && st.hs.duocSua) { e.preventDefault(); guiHet(); }
     });
   }
 
@@ -660,7 +655,7 @@
   if (MAU) {
     // bảng tiêu chí, hướng dẫn (các tệp gas/ do demo-loader nạp) rồi tới dữ liệu mẫu
     napTep('demo/demo-loader.js').then(function () { return window.PACA_DEMO_READY; })
-      .then(function () { return napTep('mau/mau-du-lieu.js?v=mau1'); })
+      .then(function () { return napTep('mau/mau-du-lieu.js?v=ghep1'); })
       .then(start, function (e) { $('#loginNote').innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
   } else if (DEMO && !window.PACA_DEMO_API) {
     var s = document.createElement('script');

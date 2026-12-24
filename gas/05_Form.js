@@ -11,9 +11,9 @@
 
 /** Mã giả dùng để lưu tệp minh chứng cấp tỉnh (sheet FILE_MINH_CHUNG), không phải một đơn vị đăng nhập. */
 var PACA_MA_TINH = 'TINH';
-/** Minh chứng: mỗi đơn vị, mỗi tiêu chí 01 tệp PDF ghép toàn bộ tài liệu, tối đa 20 MB. */
+/** Minh chứng: mỗi đơn vị, mỗi tiêu chí 01 tệp PDF (trang web tự ghép từ nhiều tệp đơn vị chọn: web/assets/ghep-tep.js), tối đa 20 MB. */
 var PACA_FILE_MB = 20;
-var PACA_NHAN_TEP = 'Tệp minh chứng (01 tệp PDF ghép, tối đa ' + PACA_FILE_MB + ' MB)';
+var PACA_NHAN_TEP = 'Tệp minh chứng (PDF, tổng dung lượng tối đa ' + PACA_FILE_MB + ' MB)';
 
 var PACA_F_VAN_BAN = { k: 'vanBan', t: 'Văn bản, tài liệu minh chứng (số, ký hiệu, ngày, cơ quan ban hành, trích yếu; mỗi văn bản một dòng)', type: 'text', long: true };
 var PACA_F_KHONG_THUOC_DIEN = { k: 'khongThuocDien', t: 'Đơn vị không thuộc diện phải thực hiện nội dung này (ghi rõ lý do ở ô Giải trình)', type: 'check' };

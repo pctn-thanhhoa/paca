@@ -35,7 +35,7 @@
     tb5009: { id: '1daGGV3y9Htw99ssHGgflqDfxwOGk_Soy', tenGoc: 'TB 5009-TB-SYT lich tiep cong dan tu thang 8-2025.pdf', kb: 695 }
   };
   var BC9013 = 'Báo cáo số 9013/BC-SYT ngày 25/11/2025 của Sở Y tế về kết quả thực hiện công tác phòng, chống tham nhũng năm 2025 và phương hướng, nhiệm vụ trọng tâm năm 2026';
-  var CHUA_CO_TEP = 'Ví dụ cách ghi, chưa có tệp mẫu (chưa tìm được tài liệu đúng loại trong hồ sơ năm 2025). Khi nhập thật, ghi đúng số, ngày, trích yếu văn bản của xã và tải 01 tệp PDF. ';
+  var CHUA_CO_TEP = 'Ví dụ cách ghi, chưa có tệp mẫu (chưa tìm được tài liệu đúng loại trong hồ sơ năm 2025). Khi nhập thật, ghi đúng số, ngày, trích yếu văn bản của xã và chọn đủ các tệp PDF để tải lên. ';
 
   var LINK = 'https://… (đường dẫn bài đăng trên trang thông tin điện tử của xã)';
 
@@ -43,7 +43,7 @@
     donVi: { ma: 'XA000', ten: 'Xã Mẫu', loai: 'XA', nhom: '' },
     thongTin: { nguoiNhap: 'Nguyễn Văn A (ví dụ)', dienThoai: '09xx xxx xxx', email: '' },
     luuY: 'Đơn vị mẫu để tham khảo cách nhập, chỉ xem. Tệp gắn ở các tiêu chí là văn bản của một số sở, ngành trong hồ sơ đánh giá năm 2025, ' +
-      'dùng để minh họa loại tài liệu và cách ghi; số liệu là ví dụ. Khi nhập thật, xã ghi và tải văn bản của chính xã trong kỳ đánh giá; mỗi tiêu chí ghép thành 01 tệp PDF.',
+      'dùng để minh họa loại tài liệu và cách ghi; số liệu là ví dụ. Khi nhập thật, xã ghi và tải văn bản của chính xã trong kỳ đánh giá; mỗi tiêu chí chọn được nhiều tệp PDF, hệ thống tự ghép thành 01 tệp khi tải lên.',
     duLieu: {
       'A.2.1': {
         vanBan: 'Tờ trình số …/TTr-UBND ngày …/…/2026 của UBND xã về việc … (văn bản do xã chủ trì xây dựng, tham mưu ban hành hoặc kiến nghị sửa đổi, bổ sung)\n' +
