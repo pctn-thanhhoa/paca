@@ -79,7 +79,6 @@
 
   function applyTongQuan(res) {
     st.ds = res.donVi || []; st.tong = res.tong; st.nam = res.nam || ''; st.ky = res.kySoLieu || '';
-    if (res.hanNop) st.hanNop = res.hanNop;
     $('#thuMucMC').innerHTML = '📁 <b>Thư mục minh chứng (Google Drive):</b> ' + (res.thuMucMinhChung
       ? '<a href="' + esc(res.thuMucMinhChung) + '" target="_blank" rel="noopener">Mở thư mục minh chứng</a> <span class="muted">- các thư mục con xếp theo mã tiêu chí (A-1-1-1, B-1-10-3...), mỗi tệp đặt tên theo đơn vị. Chỉ tài khoản được chia sẻ mới mở được.</span>'
       : '<span class="muted">' + (window.PACA_DEMO_API ? 'chế độ thử nghiệm không có thư mục thật.' : 'chưa đặt thư mục (menu PACA 2026 > 2 trong Google Sheet).') + '</span>');
@@ -154,7 +153,7 @@
       if (!list.length) { msg('Không còn đơn vị nào chưa gửi trong phạm vi đang chọn.', 'ok'); return; }
       var d = new Date(), hai = function (n) { return (n < 10 ? '0' : '') + n; };
       var phamVi = [loai ? $('#fLoai').selectedOptions[0].text : '', nguoi ? 'chuyên viên theo dõi ' + nguoi : ''].filter(Boolean).join('; ');
-      window.PACA_PHIEU.chuaGui({ list: list, tongSo: pv.length, phamVi: phamVi, luc: res.luc, hanNop: st.hanNop, nam: st.nam },
+      window.PACA_PHIEU.chuaGui({ list: list, tongSo: pv.length, phamVi: phamVi, luc: res.luc, nam: st.nam },
         'Don_vi_chua_gui_' + hai(d.getDate()) + '.' + hai(d.getMonth() + 1) + '.' + d.getFullYear());
       msg('Đã xuất danh sách ' + list.length + '/' + pv.length + ' đơn vị chưa gửi' + (phamVi ? ' (' + phamVi + ')' : '') + '.', 'ok');
     }).catch(function (e) { msg('Chưa xuất được: ' + e.message, 'err'); })

@@ -301,7 +301,7 @@
 
   /**
    * Danh sách đơn vị chưa gửi, xếp theo người theo dõi.
-   * d = { list: [{ ten, theoDoi }], tongSo, phamVi, luc, hanNop, nam }
+   * d = { list: [{ ten, theoDoi }], tongSo, phamVi, luc, nam }
    */
   function chuaGuiDocx(d) {
     var D = taoDocx(true), p = D.p, tc = D.tc, tr = D.tr, T = 28;
@@ -312,7 +312,7 @@
     var body = p([{ t: 'DANH SÁCH ĐƠN VỊ CHƯA GỬI SỐ LIỆU, TÀI LIỆU MINH CHỨNG', b: true }], { jc: 'center' }) +
       p([{ t: 'phục vụ đánh giá công tác phòng, chống tham nhũng,', b: true }], { jc: 'center' }) +
       p([{ t: 'lãng phí, tiêu cực năm ' + d.nam, b: true }], { jc: 'center' }) +
-      p([{ t: '(Theo dữ liệu trên hệ thống PACA lúc ' + d.luc + (d.hanNop ? '; hạn gửi: ' + d.hanNop : '') + ')', i: true }], { jc: 'center', sz: 26, after: 160 });
+      p([{ t: '(Theo dữ liệu trên hệ thống PACA lúc ' + d.luc + ')', i: true }], { jc: 'center', sz: 26, after: 160 });
     if (d.phamVi) body += p([{ t: 'Phạm vi: ' + d.phamVi + '.' }], { after: 60 });
     body += p([{ t: 'Số đơn vị chưa gửi: ' }, { t: d.list.length + '/' + d.tongSo, b: true }, { t: '.' }], { after: 120 });
     var rx = tr(['STT', 'Đơn vị chưa gửi', 'Chuyên viên theo dõi'].map(function (t, i) { return tc([[{ t: t }]], W[i], { jc: 'center', b: true, sz: T, shd: 'EEEEEE' }); }).join(''), { header: true });
