@@ -171,7 +171,7 @@
         Object.keys(req.duLieu || {}).forEach(function (k) {
           if (JSON.stringify((d.data[ma] || {})[k] || {}) !== JSON.stringify(req.duLieu[k]) && d.rv[ma] && d.rv[ma][k]) d.rv[ma][k].suaSau = true;
         });
-        d.data[ma] = req.duLieu; put(d);
+        d.data[ma] = Object.assign({}, d.data[ma], req.duLieu); put(d); // trang web chỉ gửi tiêu chí đã sửa
         return { success: true, message: 'Đã gửi dữ liệu (thử nghiệm).', capNhatLuc: now() };
       }
       if (req.action === 'taiLen') return luuTep(d, ma, unitOf(ma), req);

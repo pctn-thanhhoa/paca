@@ -15,7 +15,8 @@
   var MA_XEM = '000000';
   var URL_API = (window.PACA_CONFIG || {}).WEB_APP_URL || '';
   var KEY = XEM ? 'paca2026_xem' : 'paca2026_tk';
-  var st = { token: '', hs: null, dirty: false, saving: false, vv: [] };
+  var st = { token: '', hs: null, dirty: false, saving: false, vv: [], sua: {}, suaVv: 0, suaTt: 0, nhapCho: null };
+  // sua: {mã tiêu chí: số lần sửa} từ lần lưu gần nhất. Chỉ gửi các tiêu chí này, để hai người cùng nhập một đơn vị không đè ô trống lên phần của nhau.
   var MAT_MANG = 'mất kết nối mạng, dữ liệu CHƯA được lưu lên hệ thống. Số liệu vẫn còn trên màn hình và đã lưu nháp trên máy này; khi có mạng, bấm "Lưu dữ liệu" lại.';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -133,9 +134,14 @@
       msg('Còn tệp đã chọn nhưng CHƯA tải lên ở tiêu chí: ' + ghepTep.dsCho().join(', ') + '. Bấm "Đăng xuất" lần nữa nếu vẫn muốn thoát.', 'warn');
       return;
     }
+    if (!expired && st.dirty && !st.xacNhanThoat) {
+      st.xacNhanThoat = true; setTimeout(function () { st.xacNhanThoat = false; }, 6000);
+      msg('Nội dung vừa nhập CHƯA được lưu. Bấm "Lưu dữ liệu" trước khi thoát, hoặc bấm "Đăng xuất" lần nữa nếu vẫn muốn thoát.', 'warn');
+      return;
+    }
     if (!expired) ghepTep.xoaHet();
     if (st.token && !expired) api('dangXuat', {}).catch(function () {});
-    if (expired) luuNhap(); else xoaNhap();
+    luuNhap(); clearTimeout(henNhap); // còn phần chưa lưu thì giữ nháp, đăng nhập lại sẽ hỏi khôi phục
     st.token = ''; st.hs = null; st.dirty = false;
     sessionStorage.removeItem(KEY);
     $('#formArea').classList.add('hidden');
@@ -148,7 +154,8 @@
   function showForm(hs) {
     if (st.dvTruoc !== hs.donVi.ma) ghepTep.xoaHet(); // đăng nhập đơn vị khác: bỏ tệp đang chờ
     st.dvTruoc = hs.donVi.ma;
-    st.hs = hs; st.dirty = false;
+    st.hs = hs; st.dirty = false; st.sua = {}; st.suaVv = 0; st.suaTt = 0; st.nhapCho = null;
+    $('#dirty').classList.add('hidden');
     st.vv = (hs.vuViec || []).map(function (r) { var o = Object.assign({}, r); delete o.stt; return o; });
     $('#loginCard').classList.add('hidden');
     $('#formArea').classList.remove('hidden');
@@ -167,13 +174,18 @@
     return '<span class="badge ' + cls + '">' + esc(tt || 'Chưa gửi') + '</span>';
   }
 
+  function renderTrangThai() {
+    var dv = st.hs.donVi;
+    $('#dvTrangThai').innerHTML = statusBadge(dv.trangThai) + (dv.nopLuc ? ' <span class="muted">lần gần nhất lúc ' + esc(dv.nopLuc) + '</span>' : '');
+  }
+
   function renderHeader() {
     var hs = st.hs, dv = hs.donVi;
     $('#dvTen').textContent = dv.ten;
     var nhom = dv.loai === 'XA' ? 'UBND xã, phường' : 'Sở, ban, ngành, đơn vị cấp tỉnh';
     if ($('#h1DonVi')) $('#h1DonVi').textContent = ' — ' + nhom;
     document.title = 'Nhập số liệu đánh giá PCTNLPTC năm 2026 - ' + dv.ten;
-    $('#dvTrangThai').innerHTML = statusBadge(dv.trangThai) + (dv.nopLuc ? ' <span class="muted">lần gần nhất lúc ' + esc(dv.nopLuc) + '</span>' : '');
+    renderTrangThai();
     $('#hanNop2').textContent = hs.hanNop || '';
     $('#kySoLieu2').textContent = hs.kySoLieu || '';
     $('#nguoiNhap').value = dv.nguoiNhap || '';
@@ -255,10 +267,18 @@
     vung: $('#criteria'), msg: msg,
     tep: function (ma) { return st.hs && tcByMa(ma).files || []; },
     lay: function (ma, id) { return api('layTep', { ma: ma, fileId: id }); },
-    gui: function (ma, goi) { return api('taiLen', Object.assign({ ma: ma }, goi)); },
+    gui: function (ma, goi) {
+      return api('taiLen', Object.assign({ ma: ma }, goi)).then(function (res) { setTimeout(luuSauTaiTep, 0); return res; });
+    },
     xoa: function (ma, id) { return api('xoaFile', { fileId: id }); },
     xong: function (ma, files) { if (!st.hs) return; var tc = tcByMa(ma); tc.files = files; refreshFiles(tc); }
   });
+
+  /** Tải tệp xong thì lưu luôn phần chữ đã nhập (đơn vị hay tưởng tải tệp là đã lưu tất cả). */
+  function luuSauTaiTep() {
+    if (!st.hs || !st.dirty || st.saving) return;
+    save(true).catch(function () {});
+  }
 
   /** Nút "Lưu dữ liệu": gửi số liệu, sau đó tải lên các tệp đã chọn mà chưa tải. */
   function guiHet() {
@@ -335,6 +355,7 @@
   function onEdit(e) {
     var el = e.target, tc = tcByMa(el.dataset.ma);
     var v = el.type === 'checkbox' ? (el.checked ? 'Có' : '') : el.value.trim();
+    if (String(tc.values[el.dataset.k] == null ? '' : tc.values[el.dataset.k]) !== v) st.sua[tc.ma] = (st.sua[tc.ma] || 0) + 1;
     tc.values[el.dataset.k] = v;
     if (el.dataset.type === 'number' || el.dataset.type === 'money') {
       el.style.borderColor = v && !/^[\d\s.,]+$/.test(v) ? '#dc2626' : '';
@@ -360,27 +381,47 @@
   }
   function luuNhap() {
     if (!st.hs || !st.dirty || !st.hs.duocSua) return;
-    try { localStorage.setItem(khoaNhap(), JSON.stringify(Object.assign(collect(), { luc: new Date().toLocaleString('vi-VN') }))); } catch (e) { /* bộ nhớ đầy: bỏ qua */ }
+    var p = collect(), cu = st.nhapCho;
+    if (cu) { // còn bản nháp cũ chưa khôi phục: gộp, không ghi đè
+      p.duLieu = Object.assign({}, nhapHopLe(cu), p.duLieu);
+      if (!p.vuViec) p.vuViec = cu.vuViec;
+    }
+    try { localStorage.setItem(khoaNhap(), JSON.stringify(Object.assign(p, { luc: new Date().toLocaleString('vi-VN') }))); } catch (e) { /* bộ nhớ đầy: bỏ qua */ }
   }
   function xoaNhap() {
     clearTimeout(henNhap);
-    if (st.hs) try { localStorage.removeItem(khoaNhap()); } catch (e) {}
+    if (st.hs) try {
+      if (st.nhapCho) localStorage.setItem(khoaNhap(), JSON.stringify(st.nhapCho)); // chưa chọn khôi phục hay bỏ: giữ lại
+      else localStorage.removeItem(khoaNhap());
+    } catch (e) {}
   }
   function docNhap() {
     try { return JSON.parse(localStorage.getItem(khoaNhap()) || 'null'); } catch (e) { return null; }
+  }
+  /** Phần dùng được của bản nháp. Nháp kiểu cũ chứa cả biểu: bỏ tiêu chí trống để không xóa nội dung đã có trên hệ thống. */
+  function nhapHopLe(n) {
+    var o = {};
+    Object.keys(n.duLieu || {}).forEach(function (ma) { if (n.phan || Object.keys(n.duLieu[ma]).length) o[ma] = n.duLieu[ma]; });
+    return o;
   }
   /** Sau khi đăng nhập: còn bản nháp chưa gửi thì hỏi khôi phục. */
   function hoiKhoiPhuc() {
     var box = $('#draftNote'), n = docNhap();
     box.innerHTML = '';
     if (!n || !st.hs.duocSua) return;
+    st.nhapCho = n;
     box.innerHTML = '<div class="alert warn"><b>Máy này còn phần nhập dở chưa gửi</b> (lưu nháp lúc ' + esc(n.luc) + '). ' +
       'Khôi phục để tiếp tục, kiểm tra lại rồi bấm "Lưu dữ liệu".' +
       '<div class="tools" style="margin-top:8px"><button class="btn nho" id="btnKhoiPhuc" type="button">Khôi phục phần nhập dở</button>' +
       '<button class="btn phu nho" id="btnBoNhap" type="button">Bỏ bản nháp</button></div></div>';
     $('#btnKhoiPhuc').onclick = function () {
-      st.hs.tieuChi.forEach(function (tc) { if (n.duLieu && n.duLieu[tc.ma]) tc.values = Object.assign({}, n.duLieu[tc.ma]); });
-      if (n.vuViec && st.hs.coSoVuViec) st.vv = n.vuViec;
+      var d = nhapHopLe(n);
+      st.hs.tieuChi.forEach(function (tc) {
+        if (!d[tc.ma] || st.sua[tc.ma]) return; // tiêu chí vừa sửa trên màn hình thì giữ bản trên màn hình
+        tc.values = Object.assign({}, d[tc.ma]); st.sua[tc.ma] = 1;
+      });
+      if (n.vuViec && st.hs.coSoVuViec && !st.suaVv && (n.phan || n.vuViec.length)) { st.vv = n.vuViec; st.suaVv = 1; }
+      st.nhapCho = null;
       var t = n.thongTin || {};
       if (t.nguoiNhap) $('#nguoiNhap').value = t.nguoiNhap;
       if (t.dienThoai) $('#dienThoai').value = t.dienThoai;
@@ -390,7 +431,7 @@
       box.innerHTML = '';
       msg('Đã khôi phục phần nhập dở. Kiểm tra lại rồi bấm "Lưu dữ liệu".', 'warn');
     };
-    $('#btnBoNhap').onclick = function () { xoaNhap(); box.innerHTML = ''; };
+    $('#btnBoNhap').onclick = function () { st.nhapCho = null; xoaNhap(); if (st.dirty) luuNhap(); box.innerHTML = ''; };
   }
 
   function updateProgress() {
@@ -401,9 +442,11 @@
     $('#progBar').style.width = (list.length ? Math.round(n / list.length * 100) : 0) + '%';
   }
 
+  /** Chỉ gồm các tiêu chí đã sửa từ lần lưu gần nhất (phan: 1 để máy chủ phân biệt với trang bản cũ gửi cả biểu). */
   function collect() {
     var data = {};
     st.hs.tieuChi.forEach(function (tc) {
+      if (!st.sua[tc.ma]) return;
       var out = {};
       tc.fields.forEach(function (f) {
         var v = tc.values[f.k];
@@ -412,28 +455,40 @@
       data[tc.ma] = out;
     });
     return {
+      phan: 1,
       thongTin: { nguoiNhap: $('#nguoiNhap').value.trim(), dienThoai: $('#dienThoai').value.trim(), email: $('#email').value.trim() },
       duLieu: data,
-      vuViec: st.hs.coSoVuViec ? st.vv : undefined
+      vuViec: st.hs.coSoVuViec && st.suaVv ? st.vv : undefined
     };
   }
 
-  function save(silent) {
+  /** tuDong: lưu sau khi tải tệp, không chuyển con trỏ về đầu trang. */
+  function save(tuDong) {
     if (st.saving) return Promise.resolve();
     var p = collect();
     if (!p.thongTin.nguoiNhap || !p.thongTin.dienThoai) {
-      msg('Vui lòng nhập họ tên và số điện thoại người nhập liệu (đầu trang).', 'warn');
-      $('#nguoiNhap').focus();
+      msg((tuDong ? 'Đã tải tệp lên nhưng phần chữ đã nhập CHƯA được lưu. ' : 'CHƯA lưu được. ') + 'Nhập họ tên và số điện thoại người nhập liệu ở đầu trang, rồi bấm "Lưu dữ liệu".', 'warn');
+      if (!tuDong) $('#nguoiNhap').focus();
       return Promise.reject(new Error('thiếu thông tin'));
     }
+    var guiSua = Object.assign({}, st.sua), guiVv = st.suaVv, guiTt = st.suaTt;
     st.saving = true;
     $('#btnSave').disabled = true;
     msg('Đang lưu dữ liệu...', 'info');
     return api('luu', p).then(function (res) {
-      markDirty(false);
-      st.hs.donVi.nguoiNhap = p.thongTin.nguoiNhap; st.hs.donVi.dienThoai = p.thongTin.dienThoai;
-      st.hs.donVi.trangThai = 'Đã gửi'; st.hs.donVi.nopLuc = res.capNhatLuc; renderHeader();
-      if (!silent) msg(res.message.replace(/^Đã gửi dữ liệu/, 'Đã lưu dữ liệu') + ' Lúc ' + res.capNhatLuc + '.', 'ok');
+      // Ô sửa trong lúc đang lưu thì chưa có trong lần gửi này: giữ trạng thái chưa lưu
+      Object.keys(guiSua).forEach(function (ma) { if (st.sua[ma] === guiSua[ma]) delete st.sua[ma]; });
+      if (st.suaVv === guiVv) st.suaVv = 0;
+      if (st.suaTt === guiTt) st.suaTt = 0;
+      var con = !!(Object.keys(st.sua).length || st.suaVv || st.suaTt);
+      markDirty(con);
+      Object.assign(st.hs.donVi, p.thongTin, { trangThai: 'Đã gửi', nopLuc: res.capNhatLuc });
+      renderTrangThai();
+      var thieu = st.hs.tieuChi.filter(function (tc) { return (tc.files || []).length && !isFilled(tc); }).map(function (tc) { return tc.ma; });
+      msg((tuDong ? 'Đã tải tệp lên và lưu luôn phần chữ đã nhập.' : res.message.replace(/^Đã gửi dữ liệu/, 'Đã lưu dữ liệu')) + ' Lúc ' + res.capNhatLuc + '.' +
+        (con ? ' Có nội dung vừa sửa trong lúc lưu, bấm "Lưu dữ liệu" lần nữa.' : '') +
+        (!tuDong && thieu.length ? ' Lưu ý: ' + thieu.length + ' tiêu chí đã có tệp nhưng các ô nội dung còn TRỐNG: ' + thieu.join(', ') + '.' : ''),
+        con || (!tuDong && thieu.length) ? 'warn' : 'ok');
     }).catch(function (e) { msg('Chưa lưu được: ' + e.message, 'err'); throw e; })
       .then(function () { st.saving = false; $('#btnSave').disabled = !st.hs.duocSua; });
   }
@@ -483,12 +538,12 @@
       '<div id="vvDoiChieu" style="margin-top:12px"></div></div>';
     $$('#vuViecBox [data-vv]').forEach(function (el) { el.addEventListener('input', onVvEdit); el.addEventListener('change', onVvEdit); });
     $$('#vuViecBox [data-vvdel]').forEach(function (b) {
-      b.addEventListener('click', function () { st.vv.splice(Number(b.dataset.vvdel), 1); markDirty(true); renderVuViec(); });
+      b.addEventListener('click', function () { st.vv.splice(Number(b.dataset.vvdel), 1); st.suaVv++; markDirty(true); renderVuViec(); });
     });
     var add = $('#btnVvAdd');
     if (add) add.addEventListener('click', function () {
       if (st.vv.length >= 200) { msg('Sổ vụ việc tối đa 200 dòng.', 'warn'); return; }
-      st.vv.push({}); markDirty(true); renderVuViec();
+      st.vv.push({}); st.suaVv++; markDirty(true); renderVuViec();
       var last = $$('#vuViecBox .vv').pop(); if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
     renderDoiChieu();
@@ -497,15 +552,16 @@
   function onVvEdit(e) {
     var el = e.target, r = st.vv[Number(el.dataset.vv)], v = el.value.trim();
     if (v === '') delete r[el.dataset.k]; else r[el.dataset.k] = v;
-    if (el.dataset.type === 'number' || el.dataset.type === 'money') el.style.borderColor = v && !/^[ds.,]+$/.test(v) ? '#dc2626' : '';
+    st.suaVv++;
+    if (el.dataset.type === 'number' || el.dataset.type === 'money') el.style.borderColor = v && !/^[\d\s.,]+$/.test(v) ? '#dc2626' : '';
     markDirty(true);
     renderDoiChieu();
   }
 
   function vnNum(v) {
     if (typeof v === 'number') return v;
-    var s = String(v == null ? '' : v).replace(/s/g, '');
-    if (/^d{1,3}(.d{3})+$/.test(s)) s = s.replace(/./g, '');
+    var s = String(v == null ? '' : v).replace(/\s/g, '');
+    if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
     s = s.replace(',', '.');
     var n = parseFloat(s);
     return isFinite(n) ? n : 0;
@@ -552,7 +608,7 @@
       });
       if (first) first.scrollIntoView({ behavior: 'smooth' }); else msg('Đã nhập đủ các tiêu chí.', 'ok');
     });
-    ['#nguoiNhap', '#dienThoai', '#email'].forEach(function (s) { $(s).addEventListener('input', function () { markDirty(true); }); });
+    ['#nguoiNhap', '#dienThoai', '#email'].forEach(function (s) { $(s).addEventListener('input', function () { st.suaTt++; markDirty(true); }); });
     window.addEventListener('beforeunload', function (e) { if (st.dirty) luuNhap(); if (st.dirty || ghepTep.dsCho().length) { e.preventDefault(); e.returnValue = ''; } });
     var bao = function () {
       var off = navigator.onLine === false;
