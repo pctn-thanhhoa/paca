@@ -130,7 +130,7 @@
       });
       var info = d.units[u.ma] || {};
       var nf = Object.keys(d.files[u.ma] || {}).reduce(function (s, k) { return s + d.files[u.ma][k].length; }, 0);
-      return { ma: u.ma, ten: u.ten, loai: u.loai, nhom: u.nhom, trangThai: info.trangThai || 'Chưa gửi', nopLuc: info.nopLuc || '', capNhatLuc: '',
+      return { ma: u.ma, ten: u.ten, loai: u.loai, nhom: u.nhom, theoDoi: 'Chuyên viên ' + (u.nhom.length % 5 + 1), trangThai: info.trangThai || 'Chưa gửi', nopLuc: info.nopLuc || '', capNhatLuc: '',
         soFile: nf, soVuViec: (d.vv[u.ma] || []).length, tk: tk };
     });
     var tinhIn = {}, chungIn = {};

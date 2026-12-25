@@ -86,6 +86,7 @@
     $('#tongDiem').innerHTML = t ? 'Điểm tạm tính toàn tỉnh: <b>' + fmtNum(t.tong) + '</b> <span class="muted">(A ' + fmtNum(t.A) + ' · B ' + fmtNum(t.B) +
       ' · C ' + fmtNum(t.C) + ' · D ' + fmtNum(t.D) + ' · cộng ' + fmtNum(t.diemCong) + ' · trừ ' + fmtNum(t.diemTru) + '; ' + t.soThieuSoLieu +
       ' tiêu chí còn thiếu số liệu; tính lúc ' + esc(res.luc || '') + ')</span>' : 'Chưa tính được điểm.';
+    renderTheoDoi();
     renderList();
   }
 
@@ -101,12 +102,27 @@
     return '<span class="badge ' + cls + '">' + esc(tt) + '</span>';
   }
 
+  /** Danh sách chọn người theo dõi, kèm số đơn vị chưa gửi trên tổng số được giao; giữ lựa chọn khi tải lại. */
+  function renderTheoDoi() {
+    var el = $('#fTD'), chon = el.value, dem = {};
+    st.ds.forEach(function (u) {
+      if (!u.theoDoi) return;
+      var d = dem[u.theoDoi] = dem[u.theoDoi] || { tong: 0, chua: 0 };
+      d.tong++; if (u.trangThai !== 'Đã gửi') d.chua++;
+    });
+    el.innerHTML = '<option value="">Tất cả</option>' + Object.keys(dem).map(function (t) {
+      return '<option value="' + esc(t) + '">' + esc(t) + ' (chưa gửi ' + dem[t].chua + '/' + dem[t].tong + ')</option>';
+    }).join('');
+    el.value = dem[chon] ? chon : '';
+  }
+
   function renderList() {
-    var loai = $('#fLoai').value, tt = $('#fTT').value, q = $('#fTim').value.trim().toLowerCase(), cho = $('#fCho').checked;
+    var loai = $('#fLoai').value, nguoi = $('#fTD').value, tt = $('#fTT').value, q = $('#fTim').value.trim().toLowerCase(), cho = $('#fCho').checked;
     var list = st.ds.filter(function (u) {
       if (loai === 'XA' && u.loai !== 'XA') return false;
       if (loai === 'SO' && u.loai === 'XA') return false;
       if (tt && u.trangThai !== tt) return false;
+      if (nguoi && u.theoDoi !== nguoi) return false;
       if (cho && !u.tk.cho) return false;
       if (q && (u.ten + ' ' + u.ma).toLowerCase().indexOf(q) < 0) return false;
       return true;
@@ -116,12 +132,12 @@
     $('#listSum').innerHTML = 'Hiển thị ' + list.length + '/' + st.ds.length + ' đơn vị. Đã gửi dữ liệu: <b>' + nop + '</b>; tổng số tiêu chí chờ rà soát: <b>' + choAll + '</b>.';
     $('#dsBody').innerHTML = list.map(function (u) {
       var k = u.tk;
-      return '<tr data-u="' + esc(u.ma) + '"><td>' + esc(u.ma) + '</td><td>' + esc(u.ten) + '<br><span class="muted">' + esc(u.nhom) + '</span></td><td>' + badgeTT(u.trangThai) +
+      return '<tr data-u="' + esc(u.ma) + '"><td>' + esc(u.ma) + '</td><td>' + esc(u.ten) + '<br><span class="muted">' + esc(u.nhom) + '</span></td><td>' + esc(u.theoDoi || '') + '</td><td>' + badgeTT(u.trangThai) +
         (u.nopLuc ? '<br><span class="muted">' + esc(u.nopLuc) + '</span>' : '') + '</td><td class="so">' + k.daNhap + '/' + k.phaiNhap + '</td><td class="so">' +
         (k.cho ? '<span class="badge warn">' + k.cho + '</span>' : '0') + '</td><td class="so">' + k.daThamDinh + (k.khongDat ? ' <span class="badge err">' + k.khongDat + ' KĐ</span>' : '') +
         '</td><td class="so">' + (k.boSung ? '<span class="badge warn">' + k.boSung + '</span>' : '0') + '</td><td class="so">' + u.soFile + '</td><td class="so">' + u.soVuViec +
         '</td><td class="muted">' + esc(u.capNhatLuc || '') + '</td></tr>';
-    }).join('') || '<tr><td colspan="10" class="muted">Không có đơn vị phù hợp.</td></tr>';
+    }).join('') || '<tr><td colspan="11" class="muted">Không có đơn vị phù hợp.</td></tr>';
   }
 
   // ---------- Chi tiết đơn vị ----------
@@ -379,7 +395,7 @@
     $('#tdMa').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
     $('#btnLogout').addEventListener('click', function () { logout(false); });
     $('#btnReload').addEventListener('click', function () { reload(); if (!$('#tinhView').classList.contains('hidden')) loadTinh(); });
-    ['#fLoai', '#fTT', '#fCho'].forEach(function (s) { $(s).addEventListener('change', renderList); });
+    ['#fLoai', '#fTT', '#fTD', '#fCho'].forEach(function (s) { $(s).addEventListener('change', renderList); });
     $('#fTim').addEventListener('input', renderList);
     $('#dsBody').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-u]'); if (tr) openUnit(tr.dataset.u); });
     $('#btnBack').addEventListener('click', function () {
