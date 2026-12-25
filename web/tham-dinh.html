@@ -85,7 +85,10 @@
           <div><label for="fTim">Tìm đơn vị</label><input id="fTim" placeholder="Tên hoặc mã đơn vị"></div>
           <div style="align-self:end"><label style="font-weight:400"><input type="checkbox" id="fCho" style="width:auto"> Chỉ đơn vị còn tiêu chí chờ rà soát</label></div>
         </div>
-        <p class="muted" id="listSum" style="margin-bottom:0"></p>
+        <div class="tools" style="justify-content:space-between;margin-top:8px">
+          <p class="muted" id="listSum" style="margin:0"></p>
+          <button class="btn nho xanhla" id="btnChuaGui" type="button">Xuất Word đơn vị chưa gửi</button>
+        </div>
       </div>
       <div class="card" style="padding:0;overflow:auto;max-height:70vh">
         <table class="ds"><thead><tr><th>Mã</th><th>Đơn vị</th><th>Theo dõi</th><th>Trạng thái</th><th>Đã nhập</th><th>Chờ rà soát</th><th>Đã rà soát</th><th>Yêu cầu bổ sung</th><th>Tệp</th><th>Vụ việc</th><th>Cập nhật</th></tr></thead>
@@ -120,8 +123,8 @@
 <script src="../gas/04_Scoring.js"></script>
 <script src="../gas/05_Form.js?v=luu2"></script>
 <script src="../gas/06_PhuLuc02.js"></script>
-<script src="assets/phieu.js"></script>
+<script src="assets/phieu.js?v=chuagui1"></script>
 <script src="assets/ghep-tep.js?v=luu2"></script>
-<script src="assets/tham-dinh.js?v=theodoi1"></script>
+<script src="assets/tham-dinh.js?v=chuagui1"></script>
 </body>
 </html>

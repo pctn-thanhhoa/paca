@@ -79,6 +79,7 @@
 
   function applyTongQuan(res) {
     st.ds = res.donVi || []; st.tong = res.tong; st.nam = res.nam || ''; st.ky = res.kySoLieu || '';
+    if (res.hanNop) st.hanNop = res.hanNop;
     $('#thuMucMC').innerHTML = '📁 <b>Thư mục minh chứng (Google Drive):</b> ' + (res.thuMucMinhChung
       ? '<a href="' + esc(res.thuMucMinhChung) + '" target="_blank" rel="noopener">Mở thư mục minh chứng</a> <span class="muted">- các thư mục con xếp theo mã tiêu chí (A-1-1-1, B-1-10-3...), mỗi tệp đặt tên theo đơn vị. Chỉ tài khoản được chia sẻ mới mở được.</span>'
       : '<span class="muted">' + (window.PACA_DEMO_API ? 'chế độ thử nghiệm không có thư mục thật.' : 'chưa đặt thư mục (menu PACA 2026 > 2 trong Google Sheet).') + '</span>');
@@ -138,6 +139,26 @@
         '</td><td class="so">' + (k.boSung ? '<span class="badge warn">' + k.boSung + '</span>' : '0') + '</td><td class="so">' + u.soFile + '</td><td class="so">' + u.soVuViec +
         '</td><td class="muted">' + esc(u.capNhatLuc || '') + '</td></tr>';
     }).join('') || '<tr><td colspan="11" class="muted">Không có đơn vị phù hợp.</td></tr>';
+  }
+
+  /** Xuất Word danh sách đơn vị chưa gửi, theo số liệu mới nhất và ô lọc Loại đơn vị, Người theo dõi đang chọn. */
+  function xuatChuaGui() {
+    var b = $('#btnChuaGui');
+    b.disabled = true;
+    msg('Đang lấy số liệu mới nhất...', 'info');
+    api('tdTongQuan', {}).then(function (res) {
+      applyTongQuan(res);
+      var loai = $('#fLoai').value, nguoi = $('#fTD').value;
+      var pv = st.ds.filter(function (u) { return (!loai || (loai === 'XA') === (u.loai === 'XA')) && (!nguoi || u.theoDoi === nguoi); });
+      var list = pv.filter(function (u) { return u.trangThai !== 'Đã gửi'; });
+      if (!list.length) { msg('Không còn đơn vị nào chưa gửi trong phạm vi đang chọn.', 'ok'); return; }
+      var d = new Date(), hai = function (n) { return (n < 10 ? '0' : '') + n; };
+      var phamVi = [loai ? $('#fLoai').selectedOptions[0].text : '', nguoi ? 'chuyên viên theo dõi ' + nguoi : ''].filter(Boolean).join('; ');
+      window.PACA_PHIEU.chuaGui({ list: list, tongSo: pv.length, phamVi: phamVi, luc: res.luc, hanNop: st.hanNop, nam: st.nam },
+        'Don_vi_chua_gui_' + hai(d.getDate()) + '.' + hai(d.getMonth() + 1) + '.' + d.getFullYear());
+      msg('Đã xuất danh sách ' + list.length + '/' + pv.length + ' đơn vị chưa gửi' + (phamVi ? ' (' + phamVi + ')' : '') + '.', 'ok');
+    }).catch(function (e) { msg('Chưa xuất được: ' + e.message, 'err'); })
+      .then(function () { b.disabled = false; });
   }
 
   // ---------- Chi tiết đơn vị ----------
@@ -398,6 +419,7 @@
     ['#fLoai', '#fTT', '#fTD', '#fCho'].forEach(function (s) { $(s).addEventListener('change', renderList); });
     $('#fTim').addEventListener('input', renderList);
     $('#dsBody').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-u]'); if (tr) openUnit(tr.dataset.u); });
+    $('#btnChuaGui').addEventListener('click', xuatChuaGui);
     $('#btnBack').addEventListener('click', function () {
       st.inDetail = false;
       $('#detailView').classList.add('hidden'); $('#listView').classList.remove('hidden'); reload();

@@ -3,6 +3,7 @@
  * window.PACA_PHIEU.word(hs) | .pdf(hs) với hs = dữ liệu "hoSo" (donVi, tieuChi, vuViec, vuViecFields, nhom...).
  * Nội dung lấy một lần (model), dựng ra .docx (tự đóng gói, không dùng thư viện ngoài) hoặc HTML để in.
  * window.PACA_PHIEU.phuLuc02(d): Phụ lục 02 toàn tỉnh (.docx) - mỗi ô giữ được nhiều đường dẫn (Excel chỉ giữ 1).
+ * window.PACA_PHIEU.chuaGui(d): danh sách đơn vị chưa gửi và người theo dõi, để đôn đốc (.docx, A4 dọc).
  */
 (function () {
   'use strict';
@@ -136,12 +137,17 @@
   }
 
   // ---------------- Word (.docx) ----------------
+  var RONG_DOC = 9355; // A4 dọc, lề trái 3 cm, phải 1,5 cm
   var RONG = 14570; // bề rộng vùng in A4 ngang, lề trái 2,5 cm, phải 1,5 cm (twip)
   function x(s) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function w(pct) { return Math.round(RONG * pct / 100); }
 
-  /** Bộ dựng .docx: đoạn (dòng = mảng đoạn chữ {t, b, i, url}), ô, dòng, bảng; pack(body) -> Uint8Array. */
-  function taoDocx() {
+  /** doc = true: khổ A4 dọc.
+   *  Bộ dựng .docx: đoạn (dòng = mảng đoạn chữ {t, b, i, url}), ô, dòng, bảng; pack(body) -> Uint8Array. */
+  function taoDocx(doc) {
+    var rong = doc ? RONG_DOC : RONG;
+    var trang = doc ? '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1701" w:header="567" w:footer="567" w:gutter="0"/>' :
+      '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1418" w:header="567" w:footer="567" w:gutter="0"/>';
     var links = [];
     function run(r, sz) {
       var pr = (r.url ? '<w:rStyle w:val="Hyperlink"/>' : '') + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') + (sz ? '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/>' : '');
@@ -172,7 +178,7 @@
       var b = vien ? '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function (k) {
         return '<w:' + k + ' w:val="single" w:sz="4" w:space="0" w:color="000000"/>';
       }).join('') + '</w:tblBorders>' : '';
-      return '<w:tbl><w:tblPr><w:tblW w:w="' + RONG + '" w:type="dxa"/>' + b + '<w:tblLayout w:type="fixed"/>' +
+      return '<w:tbl><w:tblPr><w:tblW w:w="' + rong + '" w:type="dxa"/>' + b + '<w:tblLayout w:type="fixed"/>' +
         '<w:tblCellMar><w:left w:w="85" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
         widths.map(function (v) { return '<w:gridCol w:w="' + v + '"/>'; }).join('') + '</w:tblGrid>' + rowsXml + '</w:tbl>';
     }
@@ -180,8 +186,8 @@
       var NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
       var HDR = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
       var REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
-      var doc = HDR + '<w:document ' + NS + '><w:body>' + body +
-        '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1418" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>' +
+      var vb = HDR + '<w:document ' + NS + '><w:body>' + body +
+        '<w:sectPr>' + trang + '</w:sectPr>' +
         '</w:body></w:document>';
       var styles = HDR + '<w:styles ' + NS + '><w:docDefaults><w:rPrDefault><w:rPr>' +
         '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="28"/><w:szCs w:val="28"/><w:lang w:val="vi-VN"/>' +
@@ -199,7 +205,7 @@
           '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
         ['_rels/.rels', HDR + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
           '<Relationship Id="rId1" Type="' + REL + 'officeDocument" Target="word/document.xml"/></Relationships>'],
-        ['word/document.xml', doc],
+        ['word/document.xml', vb],
         ['word/styles.xml', styles],
         ['word/_rels/document.xml.rels', rels]
       ]);
@@ -293,6 +299,29 @@
     return D.pack(body);
   }
 
+  /**
+   * Danh sách đơn vị chưa gửi, xếp theo người theo dõi.
+   * d = { list: [{ ten, theoDoi }], tongSo, phamVi, luc, hanNop, nam }
+   */
+  function chuaGuiDocx(d) {
+    var D = taoDocx(true), p = D.p, tc = D.tc, tr = D.tr, T = 28;
+    var W = [800, 5255, 3300];
+    var thuTu = []; // giữ các đơn vị của một người liền nhau
+    d.list.forEach(function (u) { if (thuTu.indexOf(u.theoDoi) < 0) thuTu.push(u.theoDoi); });
+    var ds = thuTu.reduce(function (a, n) { return a.concat(d.list.filter(function (u) { return u.theoDoi === n; })); }, []);
+    var body = p([{ t: 'DANH SÁCH ĐƠN VỊ CHƯA GỬI SỐ LIỆU, TÀI LIỆU MINH CHỨNG', b: true }], { jc: 'center' }) +
+      p([{ t: 'phục vụ đánh giá công tác phòng, chống tham nhũng,', b: true }], { jc: 'center' }) +
+      p([{ t: 'lãng phí, tiêu cực năm ' + d.nam, b: true }], { jc: 'center' }) +
+      p([{ t: '(Theo dữ liệu trên hệ thống PACA lúc ' + d.luc + (d.hanNop ? '; hạn gửi: ' + d.hanNop : '') + ')', i: true }], { jc: 'center', sz: 26, after: 160 });
+    if (d.phamVi) body += p([{ t: 'Phạm vi: ' + d.phamVi + '.' }], { after: 60 });
+    body += p([{ t: 'Số đơn vị chưa gửi: ' }, { t: d.list.length + '/' + d.tongSo, b: true }, { t: '.' }], { after: 120 });
+    var rx = tr(['STT', 'Đơn vị chưa gửi', 'Chuyên viên theo dõi'].map(function (t, i) { return tc([[{ t: t }]], W[i], { jc: 'center', b: true, sz: T, shd: 'EEEEEE' }); }).join(''), { header: true });
+    ds.forEach(function (u, i) {
+      rx += tr(tc([[{ t: String(i + 1) }]], W[0], { jc: 'center', sz: T }) + tc([[{ t: u.ten }]], W[1], { sz: T }) + tc([[{ t: u.theoDoi || '' }]], W[2], { sz: T }), { cantSplit: true });
+    });
+    return D.pack(body + D.tbl(W, rx, true) + p([]));
+  }
+
   // Đóng gói ZIP (không nén) cho .docx
   var CRC = (function () {
     var t = [];
@@ -344,6 +373,9 @@
   /** Phụ lục 02 toàn tỉnh (trang rà soát). ten: tên tệp không đuôi. */
   function phuLuc02(d, ten) { taiVe(phuLuc02Docx(d), ten || 'PACA_' + d.nam + '_PHU_LUC_02'); }
 
+  /** Danh sách đơn vị chưa gửi (trang rà soát). */
+  function chuaGui(d, ten) { taiVe(chuaGuiDocx(d), ten); }
+
   function pdf(hs) {
     var w = window.open('', '_blank');
     if (!w) return false;
@@ -354,5 +386,5 @@
     return true;
   }
 
-  window.PACA_PHIEU = { word: word, pdf: pdf, phuLuc02: phuLuc02, model: model, docx: docx, phuLuc02Docx: phuLuc02Docx, html: html };
+  window.PACA_PHIEU = { word: word, pdf: pdf, phuLuc02: phuLuc02, chuaGui: chuaGui, chuaGuiDocx: chuaGuiDocx, model: model, docx: docx, phuLuc02Docx: phuLuc02Docx, html: html };
 })();
