@@ -158,7 +158,7 @@
     renderVuViec();
     updateProgress();
     hoiKhoiPhuc();
-    msg(hs.duocSua ? 'Nhập số liệu rồi bấm "Lưu dữ liệu" (Ctrl+S). Trước hạn, đơn vị được cập nhật, sửa chữa, thay thế tài liệu và được gửi lại nhiều lần.' :
+    msg(hs.duocSua ? 'Nhập số liệu rồi bấm "Lưu dữ liệu" (Ctrl+S). Đơn vị được cập nhật, sửa chữa, thay thế tài liệu và được gửi lại nhiều lần.' :
       hs.mau ? 'Đơn vị mẫu để tham khảo: chỉ xem, không nhập, không gửi được dữ liệu.' : hs.lyDoKhoa, hs.duocSua ? 'nhac' : 'warn');
   }
 
@@ -634,7 +634,7 @@
   if (MAU) {
     // bảng tiêu chí, hướng dẫn (các tệp gas/ do demo-loader nạp) rồi tới dữ liệu mẫu
     napTep('demo/demo-loader.js').then(function () { return window.PACA_DEMO_READY; })
-      .then(function () { return napTep('mau/mau-du-lieu.js?v=luu1'); })
+      .then(function () { return napTep('mau/mau-du-lieu.js?v=luu2'); })
       .then(start, function (e) { $('#loginNote').innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
   } else if (DEMO && !window.PACA_DEMO_API) {
     var s = document.createElement('script');
