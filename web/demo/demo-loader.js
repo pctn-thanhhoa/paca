@@ -45,6 +45,22 @@
     };
   }
 
+  /** Nội dung tệp chỉ giữ trong bộ nhớ trang (localStorage không đủ chỗ): tải lại trang thử nghiệm thì không bổ sung tiếp được tệp cũ. */
+  var noiDung = {};
+  function luuTep(d, chu, unit, req) {
+    var f = (d.files[chu] = d.files[chu] || {}), cu = f[req.ma] || [];
+    if (req.goc !== undefined && req.goc !== cu.map(function (x) { return x.fileId; }).join(',')) return { success: false, message: 'Tệp của tiêu chí này vừa được cập nhật ở máy khác. Đã hiện lại danh sách mới nhất.', files: cu };
+    var id = 'demo' + Date.now();
+    noiDung[id] = req.base64;
+    f[req.ma] = [{ fileId: id, ten: pacaTenTep(unit, 1, req.tenFile), tenGoc: req.tenFile, kb: Math.round(req.base64.length * 0.75 / 1024), thoiGian: now(), url: '#', thanhPhan: pacaCleanThanhPhan(req.thanhPhan) }];
+    put(d);
+    return { success: true, message: 'Đã tải lên (thử nghiệm).', files: f[req.ma] };
+  }
+  function layTep(d, chu, req) {
+    if (!noiDung[req.fileId]) return { success: false, message: 'Chế độ thử nghiệm không giữ nội dung tệp sau khi tải lại trang. Xóa tệp rồi thử lại.' };
+    return { success: true, base64: noiDung[req.fileId] };
+  }
+
   function td(req, d) {
     if (req.action === 'tdDangNhap') {
       if (String(req.ma).toUpperCase() !== 'DEMO') return { success: false, message: 'Mã rà soát không đúng (thử nghiệm: DEMO).' };
@@ -86,12 +102,8 @@
       d.tinh[req.ma] = { values: req.values || {}, vanBan: req.vanBan, ghiChu: req.ghiChu, nguoi: ng }; put(d);
       return { success: true, message: 'Đã ghi ' + req.ma + ' (thử nghiệm).', nguoi: ng };
     }
-    if (req.action === 'tdTaiLenTinh') {
-      var ft = (d.files.TINH = d.files.TINH || {});
-      ft[req.ma] = [];
-      ft[req.ma].push({ fileId: 'demo' + Date.now(), ten: pacaTenTep({ ma: PACA_MA_TINH }, pacaSttTiep(ft[req.ma].map(function (x) { return x.ten; })), req.tenFile), tenGoc: req.tenFile, kb: Math.round(req.base64.length * 0.75 / 1024), thoiGian: now(), url: '#' });
-      put(d); return { success: true, message: 'Đã tải lên (thử nghiệm).', files: ft[req.ma] };
-    }
+    if (req.action === 'tdTaiLenTinh') return luuTep(d, 'TINH', { ma: PACA_MA_TINH }, req);
+    if (req.action === 'tdLayTepTinh') return layTep(d, 'TINH', req);
     if (req.action === 'tdXoaFileTinh') {
       var all = d.files.TINH || {}, k2;
       Object.keys(all).forEach(function (k) { all[k] = all[k].filter(function (x) { if (x.fileId === req.fileId) k2 = k; return x.fileId !== req.fileId; }); });
@@ -162,14 +174,8 @@
         d.data[ma] = req.duLieu; put(d);
         return { success: true, message: 'Đã gửi dữ liệu (thử nghiệm).', capNhatLuc: now() };
       }
-      if (req.action === 'taiLen') {
-        var f = (d.files[ma] = d.files[ma] || {});
-        f[req.ma] = [];
-        var uTep = PACA_UNITS_SEED.filter(function (x) { return x.ma === ma; })[0] || { ma: ma, ten: ma };
-        f[req.ma].push({ fileId: 'demo' + Date.now(), ten: pacaTenTep(uTep, pacaSttTiep(f[req.ma].map(function (x) { return x.ten; })), req.tenFile), tenGoc: req.tenFile, kb: Math.round(req.base64.length * 0.75 / 1024), thoiGian: now() });
-        put(d);
-        return { success: true, message: 'Đã tải lên (thử nghiệm, tệp không được lưu).', files: f[req.ma] };
-      }
+      if (req.action === 'taiLen') return luuTep(d, ma, unitOf(ma), req);
+      if (req.action === 'layTep') return layTep(d, ma, req);
       if (req.action === 'xoaFile') {
         var all = d.files[ma] || {}, k2;
         Object.keys(all).forEach(function (k) { all[k] = all[k].filter(function (x) { if (x.fileId === req.fileId) k2 = k; return x.fileId !== req.fileId; }); });

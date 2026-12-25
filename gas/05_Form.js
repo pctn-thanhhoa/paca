@@ -11,7 +11,7 @@
 
 /** Mã giả dùng để lưu tệp minh chứng cấp tỉnh (sheet FILE_MINH_CHUNG), không phải một đơn vị đăng nhập. */
 var PACA_MA_TINH = 'TINH';
-/** Minh chứng: mỗi đơn vị, mỗi tiêu chí 01 tệp PDF (trang web tự ghép từ nhiều tệp đơn vị chọn: web/assets/ghep-tep.js), tối đa 20 MB. */
+/** Minh chứng: mỗi đơn vị, mỗi tiêu chí lưu 01 tệp PDF (trang web tự ghép, tự nối tệp bổ sung: web/assets/ghep-tep.js), tối đa 20 MB. */
 var PACA_FILE_MB = 20;
 var PACA_NHAN_TEP = 'Tệp minh chứng (PDF, tổng dung lượng tối đa ' + PACA_FILE_MB + ' MB)';
 
@@ -225,6 +225,27 @@ function pacaSttTiep(tenCacTep) {
   (tenCacTep || []).forEach(function (t) { var m = String(t).match(/_(\d+)\.pdf$/i); if (m) max = Math.max(max, +m[1]); });
   return max + 1;
 }
+/**
+ * Danh sách tệp thành phần của một tệp đã ghép (cột THANH_PHAN): [{ten, trang, kb, cu}] theo đúng thứ tự trang.
+ * cu = 1: phần tải lên trước khi hệ thống lưu danh sách này (có thể gồm nhiều tài liệu đã ghép). Sai cấu trúc thì ném lỗi.
+ */
+var PACA_THANH_PHAN_TOI_DA = 100;
+function pacaCleanThanhPhan(ds) {
+  if (!Array.isArray(ds)) return [];
+  if (ds.length > PACA_THANH_PHAN_TOI_DA) throw new Error('Mỗi tiêu chí tối đa ' + PACA_THANH_PHAN_TOI_DA + ' tệp.');
+  return ds.map(function (x) {
+    x = x || {};
+    var so = function (v) { v = Math.round(Number(v)); return v > 0 && v < 1e7 ? v : 0; };
+    var r = { ten: String(x.ten || '').replace(/[\u0000-\u001f<>]+/g, ' ').trim().slice(0, 150) || 'Tệp PDF', trang: so(x.trang), kb: so(x.kb) };
+    if (x.cu) r.cu = 1;
+    return r;
+  });
+}
+/** Số tệp đơn vị đã tải lên (đếm theo tệp thành phần, không đếm tệp ghép). */
+function pacaSoTep(files) {
+  return (files || []).reduce(function (s, f) { return s + ((f.thanhPhan || []).length || 1); }, 0);
+}
+
 /** 10 ký tự đầu của tên tệp gốc (bỏ đuôi .pdf, không dấu, ký tự đặc biệt thành "_"): "6193 TTTH-VP.pdf" -> "6193_TTTH". */
 function pacaDauTenGoc(tenGoc) {
   return pacaKhongDau(String(tenGoc || '').replace(/\.pdf$/i, '')).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+/, '').slice(0, 10).replace(/_+$/, '');
@@ -236,7 +257,7 @@ function pacaTenTep(unit, stt, tenGoc) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { PACA_FILE_MB: PACA_FILE_MB, PACA_NHAN_TEP: PACA_NHAN_TEP, pacaKhongDau: pacaKhongDau, pacaThuMucTC: pacaThuMucTC, pacaTenDvTep: pacaTenDvTep, pacaSttTiep: pacaSttTiep, pacaTenTep: pacaTenTep, pacaDauTenGoc: pacaDauTenGoc, pacaHdDonVi: pacaHdDonVi, PACA_F_KHONG_THUOC_DIEN: PACA_F_KHONG_THUOC_DIEN,
+  module.exports = { PACA_FILE_MB: PACA_FILE_MB, PACA_NHAN_TEP: PACA_NHAN_TEP, pacaKhongDau: pacaKhongDau, pacaThuMucTC: pacaThuMucTC, pacaTenDvTep: pacaTenDvTep, pacaSttTiep: pacaSttTiep, pacaTenTep: pacaTenTep, pacaCleanThanhPhan: pacaCleanThanhPhan, pacaSoTep: pacaSoTep, pacaDauTenGoc: pacaDauTenGoc, pacaHdDonVi: pacaHdDonVi, PACA_F_KHONG_THUOC_DIEN: PACA_F_KHONG_THUOC_DIEN,
     pacaFieldsFor: pacaFieldsFor, pacaCriteriaForUnit: pacaCriteriaForUnit, pacaFormList: pacaFormList,
     pacaIsOptional: pacaIsOptional, pacaGroupNames: pacaGroupNames, pacaCleanVuViec: pacaCleanVuViec,
     pacaDoiChieuVuViec: pacaDoiChieuVuViec, pacaCoSoVuViec: pacaCoSoVuViec, pacaOptLabel: pacaOptLabel,

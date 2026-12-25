@@ -34,7 +34,9 @@
     return p.then(function (res) {
       if (!res || !res.success) {
         if (res && res.hetPhien) logout(true);
-        throw new Error((res && res.message) || 'Có lỗi xảy ra.');
+        var e = new Error((res && res.message) || 'Có lỗi xảy ra.');
+        if (res && res.files) e.files = res.files;
+        throw e;
       }
       return res;
     });
@@ -151,7 +153,7 @@
     var c = isFilled(tc) ? '<span class="badge ok">Đã nhập</span>' : (tc.tuyChon ? '<span class="badge">Nếu có</span>' : '<span class="badge err">Chưa nhập</span>');
     if (tc.vaiTro === 'DAU_MOI') c += ' <span class="badge blue">Đầu mối</span>';
     if (tc.vaiTro === 'TINH') c += ' <span class="badge blue">Cấp tỉnh</span>';
-    if ((tc.files || []).length) c += ' <span class="badge">' + tc.files.length + ' tệp</span>';
+    if ((tc.files || []).length) c += ' <span class="badge">' + pacaSoTep(tc.files) + ' tệp</span>';
     if (tc.thamDinh) c += ' <span class="badge ' + (tc.thamDinh === 'Đạt' ? 'ok' : tc.thamDinh === 'Không đạt' ? 'err' : 'warn') + '">TĐ: ' + esc(tc.thamDinh) + '</span>';
     if (tc.suaSauThamDinh) c += ' <span class="badge warn">Đơn vị sửa sau rà soát</span>';
     else if (choTD(tc)) c += ' <span class="badge warn">Chờ rà soát</span>';
@@ -164,10 +166,6 @@
       var s = show(f, v[f.k]);
       return '<div class="kv">' + esc(f.t) + ': <b>' + (s === '' ? '<span class="muted">—</span>' : esc(s)) + '</b></div>';
     }).join('');
-    var files = (tc.files || []).map(function (f) {
-      return '<li><span>📄 ' + (f.url ? '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.ten) + '</a>' : esc(f.ten)) + (f.tenGoc ? ' <span class="muted">- tên gốc: ' + esc(f.tenGoc) + '</span>' : '') + 
-        ' <span class="muted">(' + esc(f.kb) + ' KB, ' + esc(f.thoiGian) + ')</span></span></li>';
-    }).join('');
     var opts = (st.hs.tdLabels || []).map(function (l) { return '<option' + (l === tc.thamDinh ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('');
     var h = tc.hd || {};
     return '<details class="tc" data-tc="' + esc(tc.ma) + '"><summary><span class="ma">' + esc(tc.ma) + '</span><span class="ten">' + esc(tc.ten) +
@@ -175,7 +173,7 @@
       '<div class="tc-body"><div>' + data +
       (v.vanBan ? '<div class="kv" style="margin-top:8px">Văn bản minh chứng:<br><b>' + nl(v.vanBan) + '</b></div>' : '') +
       (v.ghiChu ? '<div class="kv">Giải trình: <i>' + nl(v.ghiChu) + '</i></div>' : '') +
-      '<div class="files"><b>Tệp minh chứng</b><ul>' + (files || '<li class="muted">Không có tệp.</li>') + '</ul></div>' +
+      '<div class="files"><b>Tệp minh chứng</b>' + window.PACA_GHEP.danhSach(tc.files) + '</div>' +
       '<div class="td-box"><div class="row"><div><label>Kết quả rà soát</label><select data-td="' + esc(tc.ma) + '"><option value="">-- Chưa rà soát --</option>' + opts + '</select></div>' +
       '<div><label>Ý kiến rà soát (đơn vị xem được)</label><textarea data-yk="' + esc(tc.ma) + '" maxlength="2000" style="min-height:44px">' + esc(tc.yKien) + '</textarea></div></div>' +
       '<div class="tools" style="margin-top:6px"><button class="btn nho" type="button" data-save="' + esc(tc.ma) + '">Lưu rà soát</button>' +
@@ -262,12 +260,7 @@
 
   function tinhFiles(it) {
     if (it.ma === 'CHUNG') return '';
-    var list = (it.files || []).map(function (f) {
-      return '<li><span>📄 <a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.ten) + '</a> ' + (f.tenGoc ? ' <span class="muted">- tên gốc: ' + esc(f.tenGoc) + '</span>' : '') + '<span class="muted">(' + esc(f.kb) + ' KB)</span></span>' +
-        '<button type="button" class="btn nho vien" data-tdel="' + esc(f.fileId) + '">Xóa</button></li>';
-    }).join('');
-    return '<div class="files" data-tfiles="' + esc(it.ma) + '"><b>' + PACA_NHAN_TEP + '</b><ul>' + (list || '<li class="muted">Chưa có tệp.</li>') +
-      '</ul><p class="muted" style="margin:4px 0">Chọn <b>một hoặc nhiều tệp PDF</b>, xếp đúng thứ tự; hệ thống <b>tự ghép thành 01 tệp</b> khi tải lên. Lần tải lên sau sẽ <b>thay thế</b> tệp đang có, vì vậy khi bổ sung tài liệu phải chọn lại đủ các tệp.</p>' + ghepTep.html(it.ma) + '</div>';
+    return '<div class="files" data-tfiles="' + esc(it.ma) + '"><b>' + PACA_NHAN_TEP + '</b><p class="muted" style="margin:4px 0">Chọn <b>một hoặc nhiều tệp PDF</b> rồi bấm <b>Tải lên</b>. Muốn bổ sung, chỉ cần chọn thêm tệp mới, <b>không phải tải lại</b> các tệp đã có. Muốn thay tệp, xóa tệp cũ rồi tải tệp mới. Hệ thống tự gộp các tệp thành 01 tệp PDF để lưu trữ.</p>' + ghepTep.html(it.ma) + '</div>';
   }
 
   function tinhCoVb(it) { return !!String(it.vanBan || '').trim() && (it.files || []).length > 0; }
@@ -283,7 +276,7 @@
   /** Cập nhật nhãn mục và tính lại bảng điểm ngay sau khi lưu, tải tệp, xóa tệp. */
   function capNhatTinh(ma) {
     var it = itBy(ma), b = $('details[data-ti="' + ma + '"] .chips');
-    if (b) b.innerHTML = tinhBadge(it) + ((it.files || []).length ? ' <span class="badge">' + it.files.length + ' tệp</span>' : '');
+    if (b) b.innerHTML = tinhBadge(it) + ((it.files || []).length ? ' <span class="badge">' + pacaSoTep(it.files) + ' tệp</span>' : '');
     return api('tdTinh', {}).then(function (res) { st.tinh.tong = res.tong; st.tinh.bang = res.bang; st.tinh.pl02 = res.pl02; st.tinh.luc = res.luc; renderBang(); applyTongQuan({ donVi: st.ds, tong: res.tong }); }).catch(function () {});
   }
 
@@ -311,7 +304,7 @@
       var h = it.hd || {};
       html += '<details class="tc" data-ti="' + esc(it.ma) + '"' + (it.ma === 'CHUNG' ? ' open' : '') + '><summary><span class="ma">' + (it.ma === 'CHUNG' ? 'Lưu ý 3' : esc(it.ma)) + '</span><span class="ten">' + esc(it.ten) +
         '<br><span class="chips">' + tinhBadge(it) +
-        ((it.files || []).length ? ' <span class="badge">' + it.files.length + ' tệp</span>' : '') + '</span></span><span class="diem">' + (it.max !== '' ? fmtNum(it.max) + ' điểm' : '') + '</span></summary>' +
+        ((it.files || []).length ? ' <span class="badge">' + pacaSoTep(it.files) + ' tệp</span>' : '') + '</span></span><span class="diem">' + (it.max !== '' ? fmtNum(it.max) + ' điểm' : '') + '</span></summary>' +
         '<div class="tc-body"><div>' + it.fields.map(function (f) { return '<div class="field"><label>' + esc(f.t) + '</label>' + tinhInput(it, f) + '</div>'; }).join('') +
         '<div class="field"><label>Văn bản minh chứng (số, ký hiệu, ngày, trích yếu; mỗi văn bản một dòng)</label><textarea data-tvb="' + esc(it.ma) + '" maxlength="3000">' + esc(it.vanBan) + '</textarea></div>' +
         '<div class="field"><label>Giải trình, ghi chú</label><textarea data-tgc="' + esc(it.ma) + '" maxlength="3000" style="min-height:44px">' + esc(it.ghiChu) + '</textarea></div>' +
@@ -363,12 +356,14 @@
     capNhatTinh(ma);
   }
 
-  /** Bộ chọn, ghép và tải tệp minh chứng cấp tỉnh (ghep-tep.js). */
+  /** Bộ chọn, tải lên, bổ sung, xóa tệp minh chứng cấp tỉnh (ghep-tep.js). */
   var ghepTep = window.PACA_GHEP.tao({
     vung: $('#tinhItems'), msg: msg,
-    coTep: function (ma) { return (itBy(ma).files || []).length > 0; },
-    gui: function (ma, ten, b64) { return api('tdTaiLenTinh', { ma: ma, tenFile: ten, base64: b64 }); },
-    xong: function (ma, res) { refreshTinhFiles(ma, res.files); }
+    tep: function (ma) { return itBy(ma).files || []; },
+    lay: function (ma, id) { return api('tdLayTepTinh', { ma: ma, fileId: id }); },
+    gui: function (ma, goi) { return api('tdTaiLenTinh', Object.assign({ ma: ma }, goi)); },
+    xoa: function (ma, id) { return api('tdXoaFileTinh', { fileId: id }); },
+    xong: function (ma, files) { refreshTinhFiles(ma, files); }
   });
 
   // ---------- Khởi động ----------
@@ -380,17 +375,6 @@
     $('#tinhItems').addEventListener('click', function (e) {
       var s = e.target.closest('[data-tsave]');
       if (s) { saveTinh(s.dataset.tsave); return; }
-      var d = e.target.closest('[data-tdel]');
-      if (!d) return;
-      if (!d.dataset.confirm) {
-        d.dataset.confirm = '1'; d.textContent = 'Bấm lần nữa để xóa'; d.classList.add('do');
-        setTimeout(function () { if (d.isConnected) { delete d.dataset.confirm; d.textContent = 'Xóa'; d.classList.remove('do'); } }, 4000);
-        return;
-      }
-      var ma = d.closest('[data-tfiles]').dataset.tfiles;
-      d.disabled = true;
-      api('tdXoaFileTinh', { fileId: d.dataset.tdel }).then(function (res) { refreshTinhFiles(ma, res.files); msg(res.message, 'ok'); })
-        .catch(function (err) { d.disabled = false; msg(err.message, 'err'); });
     });
     $('#tdMa').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
     $('#btnLogout').addEventListener('click', function () { logout(false); });

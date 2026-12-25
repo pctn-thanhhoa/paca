@@ -75,6 +75,8 @@ table.dc tr.lech td{background:#fffbeb}
 .scope{margin-top:10px;padding:10px 14px;font-size:17px;font-weight:600;line-height:1.5;color:#1e293b;background:#fef2f2;border:2px solid #dc2626;border-left-width:6px;border-radius:8px}
 .scope .do{color:#dc2626;font-weight:800}
 .net-off{position:fixed;top:0;left:0;right:0;z-index:60;background:#dc2626;color:#fff;font-weight:700;text-align:center;padding:8px 12px}
+.ghep .da{color:var(--luc)}
+.files .luu{font-size:12.5px;margin:2px 0 8px;word-break:break-word}
 .ghep ol{list-style:none;padding:6px 10px;margin:6px 0;background:#fffbeb;border:1px dashed #fcd34d;border-radius:7px}
 .ghep ol li:last-child{border-bottom:0}
 .ghep .cho{color:var(--do);font-weight:700;font-size:13.5px;margin:4px 0 8px}

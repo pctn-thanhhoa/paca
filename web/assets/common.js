@@ -43,6 +43,7 @@
     return p.then(function (res) {
       if (!res || !res.success) {
         var e = new Error((res && res.message) || 'Có lỗi xảy ra.');
+        if (res && res.files) e.files = res.files;
         if (res && res.hetPhien) { logout(true); }
         throw e;
       }
@@ -233,9 +234,9 @@
   function hdHtml(tc) {
     var h = tc.hdDv || {}, parts = [];
     if (h.qd) parts.push('<p><b>Quyết định 47 yêu cầu:</b> ' + esc(h.qd) + '</p>');
-    if (tc.kieu === 'dv') parts.push('<p><b>Cách nhập:</b> ghi số, ký hiệu, ngày, trích yếu các văn bản dưới đây vào ô "Văn bản, tài liệu minh chứng", chọn tệp PDF của <b>tất cả</b> các văn bản đó (xếp theo thứ tự đã ghi), bấm Ghép và tải lên, rồi bấm Gửi dữ liệu. Đã tải tệp minh chứng là đơn vị <b>đã thực hiện</b>. Không thuộc diện thì đánh dấu ô "không thuộc diện" và ghi lý do.</p>');
+    if (tc.kieu === 'dv') parts.push('<p><b>Cách nhập:</b> ghi số, ký hiệu, ngày, trích yếu các văn bản dưới đây vào ô "Văn bản, tài liệu minh chứng", chọn tệp PDF của <b>tất cả</b> các văn bản đó (xếp theo thứ tự đã ghi), bấm Tải lên, rồi bấm Gửi dữ liệu. Đã tải tệp minh chứng là đơn vị <b>đã thực hiện</b>. Không thuộc diện thì đánh dấu ô "không thuộc diện" và ghi lý do.</p>');
     else if (h.lam) parts.push('<p><b>Cách nhập:</b> ' + esc(h.lam) + '</p>');
-    if ((h.tl || []).length) parts.push('<p><b>Văn bản, tài liệu cần tải lên</b> (ban hành trong kỳ 15/12/2025 – 14/12/2026; chọn được nhiều tệp PDF, hệ thống tự ghép):</p><ul>' + h.tl.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
+    if ((h.tl || []).length) parts.push('<p><b>Văn bản, tài liệu cần tải lên</b> (ban hành trong kỳ 15/12/2025 – 14/12/2026; chọn được nhiều tệp PDF, bổ sung được nhiều lần):</p><ul>' + h.tl.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
     if (h.loi) parts.push('<p class="loi"><b>Tránh lỗi:</b> ' + esc(h.loi) + '</p>');
     if (h.luuY) parts.push('<p><b>Lưu ý:</b> ' + esc(h.luuY) + '</p>');
     if (h.canCu) parts.push('<p class="muted"><b>Căn cứ:</b> ' + esc(h.canCu) + '</p>');
@@ -243,29 +244,23 @@
   }
 
   function filesHtml(tc) {
-    var can = st.hs.duocSua;
-    var list = (tc.files || []).map(function (f) {
-      var ten = f.url && f.url !== '#' ? '<a href="' + esc(f.url) + '" target="_blank" rel="noopener" title="Mở tệp trên Google Drive">' + esc(f.ten) + '</a>' : esc(f.ten);
-      return '<li><span>📄 ' + ten + (f.tenGoc ? ' <span class="muted">- tên gốc: ' + esc(f.tenGoc) + '</span>' : '') + ' <span class="muted">(' + esc(f.kb) + ' KB, ' + esc(f.thoiGian) + ')</span></span>' +
-        (can ? '<button type="button" class="btn nho vien" data-del="' + esc(f.fileId) + '" data-ma="' + esc(tc.ma) + '">Xóa</button>' : '') + '</li>';
-    }).join('');
-    if (list && st.hs.xem) list += '<li class="muted">Chế độ xem chỉ hiện tên tệp; tệp minh chứng không mở được từ đây.</li>';
-    if (list && st.hs.mau) list += '<li class="muted">Bấm vào tên tệp để mở tài liệu mẫu. Khi nộp thật, chọn tệp PDF của tất cả văn bản thuộc tiêu chí, hệ thống tự ghép thành 01 tệp khi tải lên.</li>';
-    return '<div class="files" id="files_' + tc.ma.replace(/\W/g, '_') + '"><b>' + PACA_NHAN_TEP + '</b>' +
-      '<ul>' + (list || '<li class="muted">Chưa có tệp.</li>') + '</ul>' +
-      (can ? '<p class="muted" style="margin:4px 0">Chọn <b>một hoặc nhiều tệp PDF</b> (văn bản, tài liệu minh chứng của tiêu chí), xếp đúng thứ tự; hệ thống <b>tự ghép thành 01 tệp</b> khi tải lên. Lần tải lên sau sẽ <b>thay thế</b> tệp đang có, vì vậy khi bổ sung tài liệu phải chọn lại đủ các tệp.</p>' : '') +
-      (can ? ghepTep.html(tc.ma) : '') + '</div>';
+    var can = st.hs.duocSua, co = (tc.files || []).length, h = can ? '<p class="muted" style="margin:4px 0">Chọn <b>một hoặc nhiều tệp PDF</b> rồi bấm <b>Tải lên</b>. Muốn bổ sung, chỉ cần chọn thêm tệp mới, <b>không phải tải lại</b> các tệp đã có. Muốn thay tệp, xóa tệp cũ rồi tải tệp mới. Hệ thống tự gộp các tệp thành 01 tệp PDF để lưu trữ.</p>' + ghepTep.html(tc.ma) : window.PACA_GHEP.danhSach(tc.files);
+    if (co && st.hs.xem) h += '<p class="muted">Chế độ xem chỉ hiện tên tệp; tệp minh chứng không mở được từ đây.</p>';
+    if (co && st.hs.mau) h += '<p class="muted">Bấm vào tên tệp để mở tài liệu mẫu. Khi nộp thật, tải lên tệp PDF của tất cả văn bản thuộc tiêu chí.</p>';
+    return '<div class="files" id="files_' + tc.ma.replace(/\W/g, '_') + '"><b>' + PACA_NHAN_TEP + '</b>' + h + '</div>';
   }
 
-  /** Bộ chọn, ghép và tải tệp minh chứng (ghep-tep.js). */
+  /** Bộ chọn, tải lên, bổ sung, xóa tệp minh chứng (ghep-tep.js). */
   var ghepTep = window.PACA_GHEP.tao({
     vung: $('#criteria'), msg: msg,
-    coTep: function (ma) { return !!(st.hs && (tcByMa(ma).files || []).length); },
-    gui: function (ma, ten, b64) { return api('taiLen', { ma: ma, tenFile: ten, base64: b64 }); },
-    xong: function (ma, res) { if (!st.hs) return; var tc = tcByMa(ma); tc.files = res.files; refreshFiles(tc); }
+    tep: function (ma) { return st.hs && tcByMa(ma).files || []; },
+    lay: function (ma, id) { return api('layTep', { ma: ma, fileId: id }); },
+    gui: function (ma, goi) { return api('taiLen', Object.assign({ ma: ma }, goi)); },
+    xoa: function (ma, id) { return api('xoaFile', { fileId: id }); },
+    xong: function (ma, files) { if (!st.hs) return; var tc = tcByMa(ma); tc.files = files; refreshFiles(tc); }
   });
 
-  /** Nút "Gửi dữ liệu": gửi số liệu, sau đó ghép và tải lên các tệp đã chọn mà chưa tải. */
+  /** Nút "Gửi dữ liệu": gửi số liệu, sau đó tải lên các tệp đã chọn mà chưa tải. */
   function guiHet() {
     if (st.saving) return;
     save(false).then(function () {
@@ -285,7 +280,7 @@
     if (tc.kieu === 'dv') return dvChips(tc);
     var c = isFilled(tc) ? '<span class="badge ok">Đã nhập</span>' : (tc.tuyChon ? '<span class="badge">Nếu có</span>' : '<span class="badge err">Chưa nhập</span>');
     c += nhomBadge(tc);
-    if ((tc.files || []).length) c += ' <span class="badge">' + tc.files.length + ' tệp</span>';
+    if ((tc.files || []).length) c += ' <span class="badge">' + pacaSoTep(tc.files) + ' tệp</span>';
     if (tc.thamDinh) c += ' <span class="badge ' + (tc.thamDinh === 'Đạt' ? 'ok' : 'warn') + '">TĐ: ' + esc(tc.thamDinh) + '</span>';
     return c;
   }
@@ -298,7 +293,7 @@
       tt === 'THIEU_TEP' ? '<span class="badge warn">Có văn bản, chưa tải tệp</span>' :
       (tc.tuyChon ? '<span class="badge">Nếu có</span>' : '<span class="badge err">Chưa nhập</span>');
     c += nhomBadge(tc);
-    if ((tc.files || []).length) c += ' <span class="badge">' + tc.files.length + ' tệp</span>';
+    if ((tc.files || []).length) c += ' <span class="badge">' + pacaSoTep(tc.files) + ' tệp</span>';
     if (tc.thamDinh) c += ' <span class="badge ' + (tc.thamDinh === 'Đạt' ? 'ok' : 'warn') + '">TĐ: ' + esc(tc.thamDinh) + '</span>';
     return c;
   }
@@ -331,7 +326,6 @@
       el.addEventListener('input', onEdit);
       el.addEventListener('change', onEdit);
     });
-    $('#criteria').onclick = onDeleteClick;
   }
 
   function tcByMa(ma) {
@@ -452,21 +446,6 @@
     box.replaceWith(tmp.firstChild);
     var sum = $('details[data-tc="' + tc.ma + '"] .chips');
     if (sum) sum.innerHTML = chips(tc);
-  }
-
-  /** Xóa tệp: bấm 2 lần để xác nhận (không dùng hộp thoại trình duyệt). */
-  function onDeleteClick(e) {
-    var b = e.target.closest('[data-del]');
-    if (!b) return;
-    if (!b.dataset.confirm) {
-      b.dataset.confirm = '1'; b.textContent = 'Bấm lần nữa để xóa'; b.classList.add('do');
-      setTimeout(function () { if (b.isConnected) { delete b.dataset.confirm; b.textContent = 'Xóa'; b.classList.remove('do'); } }, 4000);
-      return;
-    }
-    b.disabled = true;
-    api('xoaFile', { fileId: b.dataset.del }).then(function (res) {
-      var tc = tcByMa(b.dataset.ma); tc.files = res.files; refreshFiles(tc); msg(res.message, 'ok');
-    }).catch(function (err) { b.disabled = false; msg('Không xóa được: ' + err.message, 'err'); });
   }
 
   // ---------------- Sổ vụ việc ----------------
@@ -655,7 +634,7 @@
   if (MAU) {
     // bảng tiêu chí, hướng dẫn (các tệp gas/ do demo-loader nạp) rồi tới dữ liệu mẫu
     napTep('demo/demo-loader.js').then(function () { return window.PACA_DEMO_READY; })
-      .then(function () { return napTep('mau/mau-du-lieu.js?v=ghep1'); })
+      .then(function () { return napTep('mau/mau-du-lieu.js?v=bosung1'); })
       .then(start, function (e) { $('#loginNote').innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
   } else if (DEMO && !window.PACA_DEMO_API) {
     var s = document.createElement('script');
