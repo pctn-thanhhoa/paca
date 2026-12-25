@@ -128,6 +128,44 @@
       files.map(function (f) { return esc(f.ten) + (f.thoiGian ? ' (' + esc(f.thoiGian) + ')' : ''); }).join('; ') + '</p>';
   }
 
+  /** Chuỗi ký tự (latin1) của một đoạn byte. */
+  function chuoi(b, tu, den) {
+    var s = '';
+    for (var i = Math.max(0, tu), n = Math.min(b.length, den); i < n; i++) s += String.fromCharCode(b[i]);
+    return s;
+  }
+  /** Tệp mang đuôi .pdf nhưng không phải PDF: nhận loại thật để hướng dẫn cách sửa. */
+  function loiKhongPdf(b, ten) {
+    var d = chuoi(b, 0, 1024), t = 'Tệp "' + ten + '" ', loai = '', cach = '';
+    if (/^PK\x03\x04/.test(d)) {
+      var z = chuoi(b, 0, 65536) + chuoi(b, b.length - 65536, b.length);
+      if (/word\//.test(z)) { loai = 'tệp Word'; cach = 'Mở bằng Word'; }
+      else if (/xl\//.test(z)) { loai = 'tệp Excel'; cach = 'Mở bằng Excel'; }
+      else if (/ppt\//.test(z)) { loai = 'tệp PowerPoint'; cach = 'Mở bằng PowerPoint'; }
+      else return t + 'thực chất là tệp nén (zip), không phải PDF. Giải nén rồi chọn tệp PDF bên trong.';
+    } else if (/^\xD0\xCF\x11\xE0/.test(d)) { loai = 'tệp Word hoặc Excel đời cũ'; cach = 'Mở bằng Word hoặc Excel'; }
+    else if (/^\{\\rtf/.test(d)) { loai = 'tệp Word (RTF)'; cach = 'Mở bằng Word'; }
+    else if (/^(\xFF\xD8\xFF|\x89PNG|GIF8|BM|II\*\x00|MM\x00\*)/.test(d) || /^.{4}ftyp(heic|heix|mif1)/.test(d) || /^RIFF[\s\S]{4}WEBP/.test(d)) { loai = 'tệp ảnh'; cach = 'Mở ảnh, bấm Ctrl+P, chọn máy in "Microsoft Print to PDF"'; }
+    else if (/^Rar!|^7z\xBC\xAF/.test(d)) return t + 'thực chất là tệp nén, không phải PDF. Giải nén rồi chọn tệp PDF bên trong.';
+    else if (/^(\xEF\xBB\xBF)?\s*<(!doctype|html|\?xml)/i.test(d)) return t + 'thực chất là trang web, không phải PDF (thường do tải về chưa đúng). Tải lại văn bản từ nguồn rồi chọn lại.';
+    if (loai) return t + 'thực chất là ' + loai + ' được đổi đuôi thành .pdf. ' + cach + ', lưu thành PDF rồi chọn lại.';
+    if (/^\x00*$/.test(d)) return t + 'bị hỏng (không có nội dung), có thể do sao chép hoặc tải về chưa xong. Lấy lại tệp gốc rồi chọn lại.';
+    return t + 'không đúng định dạng PDF hoặc đã bị hỏng. Nếu vẫn mở được bằng Chrome, Edge: bấm Ctrl+P, chọn "Lưu dưới dạng PDF" rồi chọn tệp vừa lưu; nếu không mở được, quét lại văn bản.';
+  }
+  /**
+   * Chuẩn hóa tệp vừa chọn: PDF có ký tự thừa trước "%PDF-" thì bỏ phần thừa; tệp không phải PDF thì ném lỗi nêu rõ loại tệp.
+   * Bỏ phần thừa mà bảng vị trí trong tệp không còn đúng thì ghi lại tệp để mọi phần mềm mở được. Trả Promise(bytes).
+   */
+  function chuanPdf(L, b, ten) {
+    if (chuoi(b, 0, 4) === '%PDF') return Promise.resolve(b);
+    var i = chuoi(b, 0, 8192).indexOf('%PDF-');
+    if (i < 0) return Promise.reject(new Error(loiKhongPdf(b, ten)));
+    b = b.slice(i);
+    var m = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(chuoi(b, b.length - 2048, b.length)), v = m ? Number(m[1]) : -1;
+    if (v > 0 && /^\s*(xref|\d+\s+\d+\s+obj)/.test(chuoi(b, v, v + 40))) return Promise.resolve(b);
+    return ghep(L, [{ ten: ten, bytes: b }]).then(function (r) { return r.bytes; });
+  }
+
   function docTep(file) {
     return new Promise(function (ok, ko) {
       var r = new FileReader();
@@ -260,9 +298,9 @@
       o.msg(ma + ': đang tải lên ' + l.length + ' tệp...', 'info');
       return Promise.all([thuVien()].concat(l.map(docTep))).then(function (b) {
         var L = b.shift();
-        b.forEach(function (x, i) {
-          if (String.fromCharCode(x[0], x[1], x[2], x[3]) !== '%PDF') throw new Error('Tệp "' + l[i].name + '" không phải PDF hợp lệ. Bỏ tệp này rồi chọn lại.');
-        });
+        return Promise.all(b.map(function (x, i) { return chuanPdf(L, x, l[i].name); })).then(function (y) { return { L: L, b: y }; });
+      }).then(function (kq) {
+        var L = kq.L, b = kq.b;
         var moi = l.map(function (f) { return { ten: f.name, trang: 0, kb: Math.max(1, Math.round(f.size / 1024)) }; });
         if (b.length === 1 && !files.length) { // một tệp: gửi nguyên bản, giữ nguyên chữ ký số
           return demTrang(L, b[0]).then(function (n) { moi[0].trang = n; return guiGoi(ma, files, b[0], moi); });
