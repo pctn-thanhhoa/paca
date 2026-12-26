@@ -297,7 +297,7 @@
       var l = ds(ma), chua = l.some(function (x) { return x.da && (!tin[x.k] || tin[x.k].loi); }), dang = l.some(function (x) { return tin[x.k] === 'dang'; });
       var n = l.filter(function (x) { return tin[x.k] && tin[x.k].dong; }).length;
       if (!chua && !n) return '';
-      return '<div class="tt-chan" data-dma="' + esc(ma) + '">' + (n ? '<p class="muted">Thông tin dưới tên tệp do máy tự trích xuất: đơn vị đối chiếu với văn bản, tự sao chép vào ô cần ghi và sửa lại cho đúng.</p>' : '') +
+      return '<div class="tt-chan" data-dma="' + esc(ma) + '">' + (n ? '<p><b>Thông tin dưới tên tệp do máy tự trích xuất: đơn vị đối chiếu với văn bản, tự sao chép vào ô cần ghi và sửa lại cho đúng.</b></p>' : '') +
         (chua ? '<button type="button" class="btn nho vien" data-dviec="doc"' + (dang ? ' disabled' : '') + '>' + (dang ? 'Đang đọc...' : 'Đọc số, ngày, trích yếu từ tệp đã tải lên') + '</button> ' : '') +
         (n ? '<button type="button" class="btn nho vien" data-dviec="chephet">Sao chép tất cả tiêu đề file tải lên (' + n + ')</button>' : '') + '</div>';
     }
