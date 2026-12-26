@@ -30,7 +30,7 @@
   }
   /** items: [{s, x, y, w, h, font}] -> các dòng từ trên xuống: [{y, h, tu: [{x, x2, s, dinh, font}]}]. */
   function xepDong(items) {
-    var dong = [];
+    var dong = [], trong = items.filter(function (it) { return !it.s.trim() && it.w > it.h * 0.1; }); // trong: dấu cách nằm riêng
     items.forEach(function (it) {
       if (!it.s.trim()) return;
       var r = null;
@@ -50,12 +50,14 @@
     dong = dong.filter(function (r) { return r.it.length; });
     dong.forEach(function (r) {
       r.it.sort(function (a, b) { return a.x - b.x; });
-      var cuoi = null, de = false;
+      var cuoi = null, de = false, cach = false;
       r.tu = [];
       r.it.forEach(function (it) {
         var ho = cuoi === null ? 99 : it.x - cuoi;
         if (ho < -it.h * 0.5) de = true; // chữ chèn đè lên khoảng trống của mẩu trước (số, ngày do văn thư chèn)
-        r.tu = r.tu.concat(tach(it, Math.abs(ho) < it.h * 0.16));
+        cach = cach || trong.some(function (t) { return Math.abs(t.y - it.y) < it.h * 0.3 && Math.abs(t.x + t.w - it.x) < it.h * 0.16 && t.x > it.x - it.h * 2; });
+        r.tu = r.tu.concat(tach(it, !cach && Math.abs(ho) < it.h * 0.16));
+        cach = /\s$/.test(it.s);
         cuoi = Math.max(cuoi === null ? -1e9 : cuoi, it.x + it.w);
       });
       if (de) r.tu.sort(function (a, b) { return a.x + a.x2 - b.x - b.x2; });
@@ -227,28 +229,47 @@
     }
     return nap;
   }
-  /** Chữ của một trang (từ 0). P: pdf.js; L: pdf-lib; ghep: hàm ghép của ghep-tep.js, đưa số, ngày trong lớp chữ ký số vào nội dung trang. */
-  function chuTrang(P, L, ghep, bytes, trang) {
-    return L.PDFDocument.load(bytes, { updateMetadata: false }).then(function (d) {
-      var n = d.getPageCount();
-      return ghep(L, [{ ten: '', bytes: bytes, giu: trang < n ? [trang] : [] }]).then(function (r) { return { b: r.bytes, t: 1 }; });
-    }).catch(function () { return { b: bytes.slice(), t: trang + 1 }; }).then(function (x) { // tệp hạn chế chỉnh sửa: đọc thẳng, không có lớp chữ ký
-      var viec = P.getDocument({ data: x.b, verbosity: 0, isEvalSupported: false });
-      return viec.promise.then(function (doc) { return doc.getPage(x.t); }).then(function (p) {
-        return p.getTextContent().then(function (tc) {
-          var v = p.view;
-          return { W: v[2] - v[0], items: tc.items.filter(function (i) { return typeof i.str === 'string' && i.str; }).map(function (i) {
-            return { s: i.str, x: i.transform[4] - v[0], y: i.transform[5], w: i.width, h: Math.abs(i.transform[3]) || i.height || 10, font: i.fontName };
-          }) };
-        });
+  var TRANG_TOI_DA = 400;
+  function chuTrang(p) {
+    return p.getTextContent().then(function (tc) {
+      var v = p.view;
+      return { W: v[2] - v[0], items: tc.items.filter(function (i) { return typeof i.str === 'string' && i.str; }).map(function (i) {
+        return { s: i.str, x: i.transform[4] - v[0], y: i.transform[5], w: i.width, h: Math.abs(i.transform[3]) || i.height || 10, font: i.fontName };
+      }) };
+    });
+  }
+  /** Trang giữa tệp có phải trang đầu của một văn bản khác không: có quốc hiệu (tiêu đề Đảng) ở đầu trang và có số, ký hiệu. */
+  function laTrangDau(t, v) {
+    return !!v && (/^\d/.test(v.so) || !!v.ngay && v.so !== '…') && xepDong(t.items).slice(0, 6).some(function (r) { return /(CONG HOA XA HOI|DANG CONG SAN VIET)/.test(bo(chu(r.tu))); });
+  }
+  /**
+   * Đọc mọi văn bản trong tệp. phan: [{tu, n}] các tệp thành phần (trang bắt đầu, số trang; n = 0: tới hết tệp).
+   * Trang đầu mỗi phần luôn được đọc; các trang sau chỉ lấy khi là trang đầu của văn bản khác (tệp do đơn vị tự gộp).
+   * P: pdf.js; L: pdf-lib; ghep: hàm của ghep-tep.js, đưa số, ngày trong lớp chữ ký số vào nội dung trang. Trả Promise([[thông tin]...]) theo phan.
+   */
+  function docPhan(P, L, ghep, bytes, phan) {
+    return ghep(L, [{ ten: '', bytes: bytes }]).then(function (r) { return r.bytes; }, function () { return bytes.slice(); }).then(function (b) { // tệp hạn chế chỉnh sửa: đọc thẳng
+      var viec = P.getDocument({ data: b, verbosity: 0, isEvalSupported: false });
+      return viec.promise.then(function (d) {
+        return phan.reduce(function (p, x) {
+          return p.then(function (ra) {
+            var kq = [], den = Math.min(x.n ? x.tu + x.n : d.numPages, d.numPages, x.tu + TRANG_TOI_DA);
+            var trang = function (i) {
+              if (i >= den) return ra.concat([kq]);
+              return d.getPage(i + 1).then(function (pg) { return chuTrang(pg).then(function (t) { pg.cleanup(); return t; }); }).then(function (t) {
+                var v = docThongTin(t.items, t.W);
+                if (v && (i === x.tu || laTrangDau(t, v))) kq.push(v);
+                return trang(i + 1);
+              });
+            };
+            return trang(x.tu);
+          });
+        }, Promise.resolve([]));
       }).finally(function () { return viec.destroy(); });
     });
   }
-  /** Đọc văn bản bắt đầu ở trang cho trước của tệp. Trả Promise(thông tin hoặc null). */
-  function doc(bytes, trang) {
-    return Promise.all([thuVien(), window.PACA_GHEP.thuVien()]).then(function (k) {
-      return chuTrang(k[0], k[1], window.PACA_GHEP.ghep, bytes, trang || 0);
-    }).then(function (t) { return docThongTin(t.items, t.W); });
+  function doc(bytes, phan) {
+    return Promise.all([thuVien(), window.PACA_GHEP.thuVien()]).then(function (k) { return docPhan(k[0], k[1], window.PACA_GHEP.ghep, bytes, phan); });
   }
 
   // ---------------- Thông tin văn bản hiện dưới tên từng tệp ----------------
@@ -263,20 +284,21 @@
     return navigator.clipboard ? navigator.clipboard.writeText(chu).catch(cu) : Promise.resolve().then(cu);
   }
   /**
-   * o.vung: phần tử chứa các tiêu chí; o.dv(): mã đơn vị; o.tep(ma): tệp trên hệ thống; o.lay(ma, fileId): Promise({base64}); o.ve(ma): vẽ lại khối tệp.
-   * Kết quả giữ theo tên và dung lượng tệp trong phiên trình duyệt, để không phải đọc lại sau khi tải lên, ghép tệp.
+   * o.vung: phần tử chứa các tiêu chí; o.dv(): mã đơn vị; o.tep(ma): tệp trên hệ thống; o.lay(ma, fileId): Promise({base64}); o.ve(ma): vẽ lại khối tệp;
+   * o.canDoc(ma): tiêu chí đã có tệp mà chưa ghi văn bản, khi mở ra thì tự đọc.
+   * Kết quả giữ theo tên và dung lượng tệp trên máy đang dùng, để không phải lấy tệp về đọc lại sau khi tải lên, ghép tệp.
    */
   function tao(o) {
-    var tin = {}, cho = {}, hang = Promise.resolve(), KHO = 'paca_doc_vb'; // tin: {khóa: 'dang' | {dong} | {}}; cho: tệp vừa chọn, chưa tải lên
-    try { tin = JSON.parse(sessionStorage.getItem(KHO) || '{}') || {}; } catch (e) { tin = {}; }
+    var tin = {}, cho = {}, hang = Promise.resolve(), KHO = 'paca_doc_vb2'; // tin: {khóa: 'dang' | {dong: mỗi văn bản một dòng} | {}}; cho: tệp vừa chọn, chưa tải lên
+    try { tin = JSON.parse(localStorage.getItem(KHO) || '{}') || {}; } catch (e) { tin = {}; }
     function khoa(ma, ten, kb) { return o.dv() + '|' + ma + '|' + ten + '|' + kb; }
     function luu() {
       var x = {};
-      Object.keys(tin).forEach(function (k) { if (tin[k] !== 'dang') x[k] = tin[k]; });
-      try { sessionStorage.setItem(KHO, JSON.stringify(x)); } catch (e) { /* bộ nhớ đầy: bỏ qua */ }
+      Object.keys(tin).slice(-600).forEach(function (k) { if (tin[k] !== 'dang' && !tin[k].loi) x[k] = tin[k]; });
+      try { localStorage.setItem(KHO, JSON.stringify(x)); } catch (e) { /* bộ nhớ đầy: bỏ qua */ }
     }
     function ghi(k, p, ma) {
-      return p.then(function (v) { tin[k] = v ? { dong: v.dong } : {}; luu(); }, function () { tin[k] = { loi: 1 }; }).then(function () { o.ve(ma); });
+      return p.then(function (v) { tin[k] = v.length ? { dong: v.map(function (x) { return x.dong; }).join('\n') } : {}; luu(); }, function () { tin[k] = { loi: 1 }; }).then(function () { o.ve(ma); });
     }
     function ds(ma) {
       var co = [];
@@ -290,12 +312,12 @@
       if (t === 'dang') return '<div class="tt-tep muted">Đang đọc thông tin văn bản...</div>';
       if (t.loi) return '<div class="tt-tep muted">Chưa đọc được thông tin văn bản do lỗi kết nối hoặc lỗi tệp.</div>';
       if (!t.dong) return '<div class="tt-tep muted">Không đọc được thông tin văn bản (thường do bản quét dạng ảnh), đề nghị mở tệp để ghi.</div>';
-      return '<div class="tt-tep"><span class="nd">' + esc(t.dong) + '</span></div>';
+      return '<div class="tt-tep">' + t.dong.split('\n').map(function (x) { return '<div class="nd">' + esc(x) + '</div>'; }).join('') + '</div>';
     }
     /** Phần chung dưới danh sách tệp: nút đọc các tệp đã tải lên từ trước, lời nhắc đối chiếu. */
     function chan(ma) {
       var l = ds(ma), chua = l.some(function (x) { return x.da && (!tin[x.k] || tin[x.k].loi); }), dang = l.some(function (x) { return tin[x.k] === 'dang'; });
-      var n = l.filter(function (x) { return tin[x.k] && tin[x.k].dong; }).length;
+      var n = l.reduce(function (s, x) { return s + ((tin[x.k] || {}).dong || '').split('\n').filter(Boolean).length; }, 0);
       if (!chua && !n) return '';
       return '<div class="tt-chan" data-dma="' + esc(ma) + '">' + (n ? '<p><b>Thông tin dưới tên tệp do máy tự trích xuất: đơn vị đối chiếu với văn bản, tự sao chép vào ô cần ghi và sửa lại cho đúng.</b></p>' : '') +
         (chua ? '<button type="button" class="btn nho vien" data-dviec="doc"' + (dang ? ' disabled' : '') + '>' + (dang ? 'Đang đọc...' : 'Đọc số, ngày, trích yếu từ tệp đã tải lên') + '</button> ' : '') +
@@ -307,27 +329,40 @@
         var ten = f.name.trim().slice(0, 150), k = khoa(ma, ten, Math.max(1, Math.round(f.size / 1024)));
         if (!tin[k] || tin[k].loi) {
           tin[k] = 'dang';
-          hang = hang.then(function () { return ghi(k, f.arrayBuffer().then(function (b) { return doc(new Uint8Array(b), 0); }), ma); });
+          hang = hang.then(function () { return ghi(k, f.arrayBuffer().then(function (b) { return doc(new Uint8Array(b), [{ tu: 0, n: 0 }]); }).then(function (r) { return r[0]; }), ma); });
         }
         return { ten: ten, k: k };
       });
     }
-    /** Đọc các tệp đã có trên hệ thống (lấy tệp về trình duyệt, chỉ khi người dùng bấm nút). */
+    /** Đọc các tệp đã có trên hệ thống (lấy tệp về trình duyệt, lần lượt từng tệp). */
     function docCu(ma) {
       o.tep(ma).forEach(function (f) {
         var tu = 0, can = [];
         window.PACA_GHEP.phan(f).forEach(function (x) {
           var k = khoa(ma, x.ten, x.kb);
-          if (!tin[k] || tin[k].loi) { tin[k] = 'dang'; can.push({ k: k, trang: tu }); }
+          if (!tin[k] || tin[k].loi) { tin[k] = 'dang'; can.push({ k: k, tu: tu, n: x.trang }); }
           tu += x.trang;
         });
         if (!can.length) return;
         hang = hang.then(function () { return o.lay(ma, f.fileId); }).then(function (r) { return window.PACA_GHEP.giaiB64(r.base64); }).then(function (b) {
-          return can.reduce(function (p, c) { return p.then(function () { return ghi(c.k, doc(b, c.trang), ma); }); }, Promise.resolve());
+          return doc(b, can);
+        }).then(function (r) {
+          return Promise.all(can.map(function (c, i) { return ghi(c.k, Promise.resolve(r[i]), ma); }));
         }).catch(function () { can.forEach(function (c) { if (tin[c.k] === 'dang') tin[c.k] = { loi: 1 }; }); o.ve(ma); });
       });
       o.ve(ma);
     }
+    // Mở tiêu chí đã có tệp mà chưa ghi văn bản: tự đọc. Mở hàng loạt (nút mở tất cả) thì không, để không dồn tải lên máy chủ.
+    var vuaMo = [], hen = null;
+    o.vung.addEventListener('toggle', function (e) {
+      if (!e.target.open || !e.target.dataset.tc) return;
+      vuaMo.push(e.target.dataset.tc); clearTimeout(hen);
+      hen = setTimeout(function () {
+        var l = vuaMo; vuaMo = [];
+        if (l.length > 3) return;
+        l.forEach(function (ma) { if (o.canDoc(ma) && ds(ma).some(function (x) { return x.da && !tin[x.k]; })) docCu(ma); });
+      }, 300);
+    }, true);
     o.vung.addEventListener('click', function (e) {
       var b = e.target.closest('[data-dviec]');
       if (!b) return;
@@ -341,5 +376,5 @@
   }
 
   if (typeof window !== 'undefined') window.PACA_DOC_VB = { doc: doc, tao: tao };
-  if (typeof module !== 'undefined') module.exports = { docThongTin: docThongTin, chuTrang: chuTrang, tenCoQuan: tenCoQuan, coQuan: coQuan };
+  if (typeof module !== 'undefined') module.exports = { docThongTin: docThongTin, laTrangDau: laTrangDau, docPhan: docPhan, tenCoQuan: tenCoQuan, coQuan: coQuan };
 })();

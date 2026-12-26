@@ -290,7 +290,8 @@
     vung: $('#criteria'), dv: function () { return st.hs ? st.hs.donVi.ma : ''; },
     tep: function (ma) { return st.hs && tcByMa(ma).files || []; },
     lay: function (ma, id) { return api('layTep', { ma: ma, fileId: id }); },
-    ve: function (ma) { if (st.hs) ghepTep.ve(ma); }
+    ve: function (ma) { if (st.hs) ghepTep.ve(ma); },
+    canDoc: function (ma) { return !!st.hs && !!thieuVanBan(tcByMa(ma)); }
   });
 
   /** Tải tệp xong thì lưu luôn phần chữ đã nhập (đơn vị hay tưởng tải tệp là đã lưu tất cả). */

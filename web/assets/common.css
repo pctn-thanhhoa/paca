@@ -87,7 +87,8 @@ table.dc tr.lech td{background:#fffbeb}
 input.sai,textarea.sai,select.sai{border-color:#dc2626;outline-color:#fca5a5}
 
 /* Thông tin văn bản dưới tên từng tệp (doc-vb.js) */
-.tt-tep{margin:3px 0 6px;font-size:13.5px}.files .tt-tep span{word-break:break-word}.tt-tep .nd{user-select:text;color:#1e3a8a}.tt-tep .do{color:var(--do)}
+.tt-tep{margin:3px 0 6px;font-size:13.5px}.files .tt-tep,.files .tt-tep div{word-break:normal;overflow-wrap:anywhere}.tt-tep .nd{user-select:text;color:#1e3a8a}
 .tt-chan{margin:4px 0 8px}.tt-chan p{margin:0 0 6px}
 /* Nút của từng tệp nằm ngang hàng tên tệp */
 .ghep li{align-items:flex-start}.ghep li>span{padding-top:4px}
+.tt-tep .nd+.nd{margin-top:5px;padding-top:5px;border-top:1px dotted #cbd5e1}
