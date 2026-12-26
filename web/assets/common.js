@@ -579,9 +579,8 @@
   function updateProgress() {
     var list = st.hs.tieuChi.filter(function (t) { return !t.tuyChon; });
     var n = list.filter(isFilled).length;
-    var nTuyChon = st.hs.tieuChi.length - list.length, coTep = list.filter(function (t) { return !isFilled(t) && (t.files || []).length; }).length;
-    $('#progTxt').textContent = n + '/' + list.length + ' tiêu chí bắt buộc đã nhập' + (nTuyChon ? ' (chưa tính ' + nTuyChon + ' tiêu chí điểm cộng, nếu có)' : '') +
-      (coTep ? '; ' + coTep + ' tiêu chí đã có tệp nhưng chưa ghi nội dung' : '');
+    var coTep = list.filter(function (t) { return (t.files || []).length; }).length;
+    $('#progTxt').textContent = n + '/' + list.length + ' tiêu chí bắt buộc đã nhập; ' + coTep + '/' + list.length + ' tiêu chí có file minh chứng';
     $('#progBar').style.width = (list.length ? Math.round(n / list.length * 100) : 0) + '%';
   }
 
