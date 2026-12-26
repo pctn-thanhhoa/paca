@@ -311,9 +311,17 @@
     return Object.keys(tc.values || {}).some(function (k) { return k !== 'ghiChu' && tc.values[k] !== '' && tc.values[k] != null; });
   }
 
+  /** Tiêu chí đã có tệp mà mọi ô ghi văn bản đều trống: trả về ô cần ghi đầu tiên; không thiếu thì ''. */
+  function thieuVanBan(tc) {
+    if (!st.hs.duocSua || !(tc.files || []).length || pacaYes(tc.values.khongThuocDien)) return '';
+    var o = (tc.fields || []).filter(function (f) { return f.k === 'vanBan' || f.vbCo; });
+    return o.length && o.every(function (f) { return !String(tc.values[f.k] == null ? '' : tc.values[f.k]).trim(); }) ? o[0].k : '';
+  }
+
   function chips(tc) {
     if (tc.kieu === 'dv') return dvChips(tc);
     var c = isFilled(tc) ? '<span class="badge ok">Đã nhập</span>' : (tc.files || []).length ? '<span class="badge warn">Đã có tệp, chưa nhập nội dung</span>' : (tc.tuyChon ? '<span class="badge">Nếu có</span>' : '<span class="badge err">Chưa nhập</span>');
+    if (isFilled(tc) && thieuVanBan(tc)) c += ' <span class="badge warn">Đã có tệp, chưa ghi văn bản</span>';
     c += nhomBadge(tc);
     if ((tc.files || []).length) c += ' <span class="badge">' + pacaSoTep(tc.files) + ' tệp</span>';
     if (tc.thamDinh) c += ' <span class="badge ' + (tc.thamDinh === 'Đạt' ? 'ok' : 'warn') + '">TĐ: ' + esc(tc.thamDinh) + '</span>';
@@ -399,7 +407,7 @@
     el.classList.toggle('sai', !!sai);
     if (!html) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement('div'); b.className = 'o-bao'; o.appendChild(b); }
-    b.innerHTML = html;
+    if (b.noiDung !== html) { b.noiDung = html; b.innerHTML = html; } // không vẽ lại khi không đổi, tránh mất lượt bấm nút
   }
   /** loai: loi (chữ), xung (nội dung đang có trên hệ thống), nhap ({v, luc} của bản nháp), dai (đủ số ký tự). Giá trị null: bỏ thông báo loại đó. */
   function datBao(ma, k, loai, v) {
@@ -413,6 +421,7 @@
     var hien = function (v) { return pacaIsBlank(v) ? '<i>(để trống)</i>' : esc(rutGon(laSo(f) ? fmtNum(v) : v)); };
     var nut = function (viec, chu, phu) { return '<button type="button" class="btn nho' + (phu ? ' vien' : '') + '" data-bviec="' + viec + '" data-bma="' + esc(ma) + '" data-bk="' + esc(k) + '">' + chu + '</button>'; };
     if (b.loi) h += '<div class="do">' + esc(b.loi) + '</div>';
+    if (thieuVanBan(tc) === k) h += '<div class="vang"><b>Đã tải ' + pacaSoTep(tc.files) + ' tệp minh chứng nhưng chưa ghi thông tin văn bản.</b> Đề nghị ghi vào ô này số, ký hiệu, ngày, cơ quan ban hành, trích yếu của từng văn bản đã tải lên (mỗi văn bản một dòng), rồi bấm "Lưu dữ liệu".</div>';
     if (b.dai) h += '<div class="vang">Ô này đã đủ ' + b.dai.toLocaleString('vi-VN') + ' ký tự, là mức tối đa. Nếu vừa dán nội dung dài, phần cuối có thể đã bị cắt: kiểm tra lại, rút gọn trích yếu.</div>';
     if (b.xung !== undefined) h += '<div class="do"><b>Chưa lưu ô này:</b> người khác vừa nhập nội dung ở ô này, trên hệ thống đang là:<div class="nd">' + hien(b.xung) + '</div>' +
       '<div class="tools">' + (f.long && !pacaIsBlank(b.xung) && !pacaIsBlank(tc.values[k]) ? nut('gop', 'Gộp cả hai') : '') + nut('lay', 'Lấy nội dung trên hệ thống', f.long) + nut('giu', 'Giữ nội dung tôi đang nhập', true) + '</div></div>';
@@ -581,8 +590,27 @@
     var n = list.filter(isFilled).length;
     var coTep = list.filter(function (t) { return (t.files || []).length; }).length;
     $('#progTxt').textContent = n + '/' + list.length + ' tiêu chí bắt buộc đã nhập; ' + coTep + '/' + list.length + ' tiêu chí có file minh chứng';
+    nhacVanBan();
     $('#progBar').style.width = (list.length ? Math.round(n / list.length * 100) : 0) + '%';
   }
+
+  /** Nhắc các tiêu chí đã tải tệp mà chưa ghi văn bản: dưới từng ô và khung đầu trang (bấm mã để tới tiêu chí). */
+  function nhacVanBan() {
+    var thieu = [];
+    st.hs.tieuChi.forEach(function (tc) {
+      if (thieuVanBan(tc)) thieu.push(tc.ma);
+      (tc.fields || []).forEach(function (f) { if (f.k === 'vanBan' || f.vbCo) hienBao(tc.ma, f.k); });
+    });
+    var h = thieu.length ? '<div class="alert nhac">' + thieu.length + ' tiêu chí đã tải tệp minh chứng nhưng chưa ghi thông tin văn bản (số, ký hiệu, ngày, cơ quan ban hành, trích yếu). Đề nghị bấm vào từng mã dưới đây để ghi bổ sung, rồi bấm "Lưu dữ liệu":<div class="tools" style="margin-top:6px">' +
+      thieu.map(function (ma) { return '<button class="btn nho vien" type="button" data-toivb="' + esc(ma) + '">' + esc(ma) + '</button>'; }).join('') + '</div></div>' : '';
+    if (nhacVanBan.cu !== h) { nhacVanBan.cu = h; $('#vbNote').innerHTML = h; }
+  }
+  $('#vbNote').onclick = function (e) {
+    var n = e.target.closest('[data-toivb]'), tc = n && st.hs && tcByMa(n.dataset.toivb), k = tc && thieuVanBan(tc);
+    if (!k) return;
+    var el = oNhap(tc.ma, k); el.closest('details').open = true;
+    el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true });
+  };
 
   /** Chỉ gồm các ô đã sửa từ lần lưu gần nhất, kèm giá trị gốc đã biết (phan: 2, xem apiLuu_ ở máy chủ). */
   function collect() {
