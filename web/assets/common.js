@@ -414,7 +414,7 @@
     var nut = function (viec, chu, phu) { return '<button type="button" class="btn nho' + (phu ? ' vien' : '') + '" data-bviec="' + viec + '" data-bma="' + esc(ma) + '" data-bk="' + esc(k) + '">' + chu + '</button>'; };
     if (b.loi) h += '<div class="do">' + esc(b.loi) + '</div>';
     if (b.dai) h += '<div class="vang">Ô này đã đủ ' + b.dai.toLocaleString('vi-VN') + ' ký tự, là mức tối đa. Nếu vừa dán nội dung dài, phần cuối có thể đã bị cắt: kiểm tra lại, rút gọn trích yếu.</div>';
-    if (b.xung !== undefined) h += '<div class="do"><b>Chưa lưu ô này:</b> người khác vừa nhập nội dung khác. Trên hệ thống đang là:<div class="nd">' + hien(b.xung) + '</div>' +
+    if (b.xung !== undefined) h += '<div class="do"><b>Chưa lưu ô này:</b> người khác vừa nhập nội dung ở ô này, trên hệ thống đang là:<div class="nd">' + hien(b.xung) + '</div>' +
       '<div class="tools">' + (f.long && !pacaIsBlank(b.xung) && !pacaIsBlank(tc.values[k]) ? nut('gop', 'Gộp cả hai') : '') + nut('lay', 'Lấy nội dung trên hệ thống', f.long) + nut('giu', 'Giữ nội dung tôi đang nhập', true) + '</div></div>';
     if (b.nhap) h += '<div class="vang"><b>Bản nháp trên máy này</b>' + (b.nhap.luc ? ' (lúc ' + esc(b.nhap.luc) + ')' : '') + ' ghi khác nội dung hiện tại:<div class="nd">' + hien(b.nhap.v) + '</div>' +
       '<div class="tools">' + nut('thay', 'Thay bằng nội dung này') + nut('bonhap', 'Bỏ bản nháp của ô này', true) + '</div></div>';
