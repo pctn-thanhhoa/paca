@@ -430,6 +430,7 @@
     var hien = function (v) { return pacaIsBlank(v) ? '<i>(để trống)</i>' : esc(rutGon(laSo(f) ? fmtNum(v) : v)); };
     var nut = function (viec, chu, phu) { return '<button type="button" class="btn nho' + (phu ? ' vien' : '') + '" data-bviec="' + viec + '" data-bma="' + esc(ma) + '" data-bk="' + esc(k) + '">' + chu + '</button>'; };
     if (b.loi) h += '<div class="do">' + esc(b.loi) + '</div>';
+    if (thieuVanBan(tc) === k) h += '<div class="vang"><b>Đã tải ' + pacaSoTep(tc.files) + ' tệp minh chứng nhưng chưa ghi thông tin văn bản.</b> Đề nghị ghi vào ô này số, ký hiệu, ngày, cơ quan ban hành, trích yếu của từng văn bản đã tải lên (mỗi văn bản một dòng), rồi bấm "Lưu dữ liệu".</div>';
     if (b.dai) h += '<div class="vang">Ô này đã đủ ' + b.dai.toLocaleString('vi-VN') + ' ký tự, là mức tối đa. Nếu vừa dán nội dung dài, phần cuối có thể đã bị cắt: kiểm tra lại, rút gọn trích yếu.</div>';
     if (b.xung !== undefined) h += '<div class="do"><b>Chưa lưu ô này:</b> người khác vừa nhập nội dung ở ô này, trên hệ thống đang là:<div class="nd">' + hien(b.xung) + '</div>' +
       '<div class="tools">' + (f.long && !pacaIsBlank(b.xung) && !pacaIsBlank(tc.values[k]) ? nut('gop', 'Gộp cả hai') : '') + nut('lay', 'Lấy nội dung trên hệ thống', f.long) + nut('giu', 'Giữ nội dung tôi đang nhập', true) + '</div></div>';
@@ -602,11 +603,12 @@
     $('#progBar').style.width = (list.length ? Math.round(n / list.length * 100) : 0) + '%';
   }
 
-  /** Nhắc các tiêu chí đã tải tệp mà chưa ghi văn bản: khung đầu trang (bấm mã để tới tiêu chí). */
+  /** Nhắc các tiêu chí đã tải tệp mà chưa ghi văn bản: dưới từng ô và khung đầu trang (bấm mã để tới tiêu chí). */
   function nhacVanBan() {
     var thieu = [];
     st.hs.tieuChi.forEach(function (tc) {
       if (thieuVanBan(tc)) thieu.push(tc.ma);
+      (tc.fields || []).forEach(function (f) { if (f.k === 'vanBan' || f.vbCo) hienBao(tc.ma, f.k); });
     });
     var h = thieu.length ? '<div class="alert nhac">' + thieu.length + ' tiêu chí đã tải tệp minh chứng nhưng chưa ghi thông tin văn bản (số, ký hiệu, ngày, cơ quan ban hành, trích yếu). Đề nghị bấm vào từng mã dưới đây để ghi bổ sung, rồi bấm "Lưu dữ liệu":<div class="tools" style="margin-top:6px">' +
       thieu.map(function (ma) { return '<button class="btn nho vien" type="button" data-toivb="' + esc(ma) + '">' + esc(ma) + '</button>'; }).join('') + '</div></div>' : '';
