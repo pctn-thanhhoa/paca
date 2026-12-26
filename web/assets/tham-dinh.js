@@ -480,7 +480,7 @@
 
   if (DEMO && !window.PACA_DEMO_API) {
     var sc = document.createElement('script');
-    sc.src = 'demo/demo-loader.js?v=luu5';
+    sc.src = 'demo/demo-loader.js?v=luu8';
     sc.onload = function () { window.PACA_DEMO_READY.then(start); };
     document.head.appendChild(sc);
   } else document.addEventListener('DOMContentLoaded', start);

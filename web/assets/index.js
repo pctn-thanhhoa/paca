@@ -89,7 +89,7 @@
 
   if (DEMO) {
     var s = document.createElement('script');
-    s.src = 'demo/demo-loader.js?v=luu5';
+    s.src = 'demo/demo-loader.js?v=luu8';
     s.onload = function () { window.PACA_DEMO_READY.then(start); };
     document.head.appendChild(s);
   } else {

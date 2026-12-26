@@ -6,7 +6,7 @@
   function load(src) {
     return new Promise(function (res, rej) {
       var s = document.createElement('script');
-      s.src = base + src + '?v=luu5'; s.onload = res; s.onerror = function () { rej(new Error('Không nạp được ' + src)); };
+      s.src = base + src + '?v=luu8'; s.onload = res; s.onerror = function () { rej(new Error('Không nạp được ' + src)); };
       document.head.appendChild(s);
     });
   }
@@ -49,7 +49,7 @@
   var noiDung = {};
   function luuTep(d, chu, unit, req) {
     var f = (d.files[chu] = d.files[chu] || {}), cu = f[req.ma] || [];
-    if (req.goc !== undefined && req.goc !== cu.map(function (x) { return x.fileId; }).join(',')) return { success: false, message: 'Tệp của tiêu chí này vừa được cập nhật ở máy khác. Đã hiện lại danh sách mới nhất.', files: cu };
+    if (req.goc !== undefined && req.goc !== cu.map(function (x) { return x.fileId; }).join(',')) return { success: false, message: 'Tệp của tiêu chí này vừa được cập nhật ở lần gửi trước hoặc bởi người khác. Đã hiện lại danh sách mới nhất.', files: cu };
     var id = 'demo' + Date.now();
     noiDung[id] = req.base64;
     f[req.ma] = [{ fileId: id, ten: pacaTenTep(unit, 1, req.tenFile), tenGoc: req.tenFile, kb: Math.round(req.base64.length * 0.75 / 1024), thoiGian: now(), url: '#', thanhPhan: pacaCleanThanhPhan(req.thanhPhan) }];

@@ -98,7 +98,7 @@ function pacaGhepO(fields, cu, sua, goc) {
       try {
         var moi = pacaCleanValue(f, sua[k]);
         if (!pacaBangNhau(moi, v) && Array.isArray(goc[k]) && !goc[k].some(function (g) { return pacaBangNhau(g, v); })) {
-          loi.push({ k: k, xungDot: true, dangCo: v == null ? '' : v, loi: 'Ô này vừa được ghi nội dung khác từ máy khác nên chưa lưu.' });
+          loi.push({ k: k, xungDot: true, dangCo: v == null ? '' : v, loi: 'Người khác vừa nhập nội dung ở ô này nên chưa lưu.' });
         } else { v = moi; daLuu.push(k); }
       } catch (e) { loi.push({ k: k, loi: e.message }); }
     }
@@ -129,7 +129,7 @@ function pacaXuLyLuu(req, allowed, dangCo, vvCu) {
   var cu = JSON.stringify(vvCu);
   if (cu !== JSON.stringify(kq.so) && Array.isArray(req.vuViecGoc) && req.vuViecGoc.indexOf(cu) < 0) {
     kq.so = null;
-    kq.loi.push({ ma: 'VV', xungDot: true, dangCo: vvCu, loi: 'Sổ vụ việc vừa được cập nhật từ máy khác nên sổ trên màn hình chưa lưu.' });
+    kq.loi.push({ ma: 'VV', xungDot: true, dangCo: vvCu, loi: 'Người khác vừa cập nhật sổ vụ việc nên sổ trên màn hình chưa lưu.' });
   }
   return kq;
 }

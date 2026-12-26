@@ -747,7 +747,7 @@
   }
   function soKhacHtml() {
     var h = '';
-    if (st.vvXung) h += '<div class="alert err"><b>Sổ vụ việc trên màn hình CHƯA được lưu:</b> máy khác vừa cập nhật sổ. Trên hệ thống đang có ' + st.vvXung.length + ' vụ việc: ' +
+    if (st.vvXung) h += '<div class="alert err"><b>Sổ vụ việc trên màn hình CHƯA được lưu:</b> người khác vừa cập nhật sổ. Trên hệ thống đang có ' + st.vvXung.length + ' vụ việc: ' +
       (st.vvXung.map(function (r) { return '"' + esc(rutGon(r.moTa || '').slice(0, 80)) + '"'; }).join('; ') || '(trống)') + '.' +
       '<div class="tools" style="margin-top:8px"><button type="button" class="btn nho" data-sviec="gop">Gộp hai sổ</button><button type="button" class="btn nho vien" data-sviec="lay">Bỏ sổ trên màn hình, lấy sổ trên hệ thống</button></div></div>';
     if (st.vvNhap) h += '<div class="alert warn"><b>Bản nháp trên máy này</b>' + (st.vvNhap.luc ? ' (lúc ' + esc(st.vvNhap.luc) + ')' : '') + ' có sổ vụ việc khác với sổ hiện tại: ' +
@@ -958,12 +958,12 @@
   }
   if (MAU) {
     // bảng tiêu chí, hướng dẫn (các tệp gas/ do demo-loader nạp) rồi tới dữ liệu mẫu
-    napTep('demo/demo-loader.js?v=luu5').then(function () { return window.PACA_DEMO_READY; })
+    napTep('demo/demo-loader.js?v=luu8').then(function () { return window.PACA_DEMO_READY; })
       .then(function () { return napTep('mau/mau-du-lieu.js?v=luu2'); })
       .then(start, function (e) { $('#loginNote').innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
   } else if (DEMO && !window.PACA_DEMO_API) {
     var s = document.createElement('script');
-    s.src = 'demo/demo-loader.js?v=luu5';
+    s.src = 'demo/demo-loader.js?v=luu8';
     s.onload = function () { window.PACA_DEMO_READY.then(start); };
     document.head.appendChild(s);
   } else {
