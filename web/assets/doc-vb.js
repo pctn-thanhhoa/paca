@@ -271,12 +271,11 @@
     return navigator.clipboard ? navigator.clipboard.writeText(chu).catch(cu) : Promise.resolve().then(cu);
   }
   /**
-   * o.vung: phần tử chứa các tiêu chí; o.dv(): mã đơn vị; o.tep(ma): tệp trên hệ thống; o.lay(ma, fileId): Promise({base64}); o.ve(ma): vẽ lại khối tệp;
-   * o.canDoc(): đơn vị đang được sửa số liệu (chỉ khi đó mới hiện và mới đọc thông tin tệp).
+   * o.vung: phần tử chứa các tiêu chí; o.dv(): mã đơn vị; o.tep(ma): tệp trên hệ thống; o.lay(ma, fileId): Promise({base64}); o.ve(ma): vẽ lại khối tệp. Chỉ đọc khi người dùng bấm nút, không tự đọc.
    * Kết quả giữ theo tên và dung lượng tệp trên máy đang dùng, để không phải lấy tệp về đọc lại sau khi tải lên, ghép tệp.
    */
   function tao(o) {
-    var tin = {}, cho = {}, hang = Promise.resolve(), KHO = 'paca_doc_vb3'; // tin: {khóa: 'dang' | {dong} | {}}; cho: tệp vừa chọn, chưa tải lên
+    var tin = {}, hang = Promise.resolve(), KHO = 'paca_doc_vb3'; // tin: {khóa: 'dang' | {dong} | {}}
     try { tin = JSON.parse(localStorage.getItem(KHO) || '{}') || {}; } catch (e) { tin = {}; }
     function khoa(ma, ten, kb) { return o.dv() + '|' + ma + '|' + ten + '|' + kb; }
     function luu() {
@@ -284,99 +283,63 @@
       Object.keys(tin).slice(-600).forEach(function (k) { if (tin[k] !== 'dang' && !tin[k].loi) x[k] = tin[k]; });
       try { localStorage.setItem(KHO, JSON.stringify(x)); } catch (e) { /* bộ nhớ đầy: bỏ qua */ }
     }
-    function ghi(k, p, ma) {
-      return p.then(function (v) { tin[k] = v ? { dong: v.dong } : {}; luu(); }, function () { tin[k] = { loi: 1 }; }).then(function () { o.ve(ma); });
-    }
     function ds(ma) {
       var co = [];
-      o.tep(ma).forEach(function (f) { window.PACA_GHEP.phan(f).forEach(function (x) { co.push({ ten: x.ten, k: khoa(ma, x.ten, x.kb), da: 1 }); }); });
-      return co.concat((cho[o.dv() + ma] || []).filter(function (x) { return !co.some(function (y) { return y.k === x.k; }); }));
+      o.tep(ma).forEach(function (f) { window.PACA_GHEP.phan(f).forEach(function (x) { co.push(khoa(ma, x.ten, x.kb)); }); });
+      return co;
     }
+    function chuaDoc(k) { return !tin[k] || !!tin[k].loi; }
     /** Dòng thông tin ngay dưới tên một tệp. */
     function dong(ma, ten, kb) {
       var t = tin[khoa(ma, ten, kb)];
       if (!t) return '';
       if (t === 'dang') return '<div class="tt-tep muted">Đang đọc thông tin văn bản...</div>';
-      if (t.loi) return '<div class="tt-tep muted">Chưa đọc được thông tin văn bản do lỗi kết nối hoặc lỗi tệp. Đóng rồi mở lại tiêu chí để máy đọc lại.</div>';
+      if (t.loi) return '<div class="tt-tep muted">Chưa đọc được thông tin văn bản do lỗi kết nối hoặc lỗi tệp. Bấm nút đọc lần nữa.</div>';
       if (!t.dong) return '<div class="tt-tep muted">Không đọc được thông tin văn bản (thường do bản quét dạng ảnh), đề nghị mở tệp để ghi.</div>';
       return '<div class="tt-tep nd">' + esc(t.dong) + '</div>';
     }
-    /** Phần chung dưới danh sách tệp: lời nhắc đối chiếu và nút sao chép, chỉ hiện khi đã đọc xong. */
+    /** Phần chung dưới danh sách tệp đã tải lên: nút đọc; đọc xong thì thay bằng lời nhắc đối chiếu và nút sao chép. */
     function chan(ma) {
-      var l = ds(ma), n = l.filter(function (x) { return tin[x.k] && tin[x.k].dong; }).length;
-      if (!n || l.some(function (x) { return tin[x.k] === 'dang'; })) return '';
-      return '<div class="tt-chan" data-dma="' + esc(ma) + '"><p><b>Thông tin dưới tên tệp do máy tự trích xuất: đơn vị đối chiếu với văn bản, tự sao chép vào ô cần ghi và sửa lại cho đúng.</b></p>' +
-        '<button type="button" class="btn nho vien" data-dviec="chephet">Sao chép tất cả tiêu đề file tải lên (' + n + ')</button></div>';
+      var l = ds(ma), dang = l.some(function (k) { return tin[k] === 'dang'; }), n = l.filter(function (k) { return tin[k] && tin[k].dong; }).length, h = '';
+      if (dang) h = '<button type="button" class="btn nho vien" disabled>Đang đọc...</button>';
+      else {
+        if (n) h += '<p><b>Thông tin dưới tên tệp do máy tự trích xuất: đơn vị đối chiếu với văn bản, tự sao chép vào ô cần ghi và sửa lại cho đúng.</b></p>';
+        if (l.some(chuaDoc)) h += '<button type="button" class="btn nho vien" data-dviec="doc">Đọc tiêu đề file đã tải lên</button> ';
+        if (n) h += '<button type="button" class="btn nho vien" data-dviec="chephet">Sao chép tất cả tiêu đề file tải lên (' + n + ')</button>';
+      }
+      return h ? '<div class="tt-chan" data-dma="' + esc(ma) + '">' + h + '</div>' : '';
     }
-    /** Các tệp đang chờ tải lên của một tiêu chí thay đổi: đọc tệp mới từ máy người dùng. */
-    function chon(ma, files) {
-      cho[o.dv() + ma] = files.map(function (f) {
-        var ten = f.name.trim().slice(0, 150), k = khoa(ma, ten, Math.max(1, Math.round(f.size / 1024)));
-        if (!tin[k] || tin[k].loi) {
-          tin[k] = 'dang';
-          hang = hang.then(function () { return ghi(k, f.arrayBuffer().then(function (b) { return doc(new Uint8Array(b), [{ tu: 0 }]); }).then(function (r) { return r[0]; }), ma); });
-        }
-        return { ten: ten, k: k };
-      });
-    }
-    // ---- Tệp đã có trên hệ thống: mở tiêu chí thì tự đọc, có giới hạn để không dồn tải lên máy chủ ----
-    // Mỗi máy chỉ lấy 01 tệp một lúc, nghỉ NGHI giữa hai tệp, gặp lỗi thì nghỉ NGHI_LOI. Đến lượt mới chọn tiêu chí, và chỉ chọn trong các tiêu chí
-    // đang mở, đang hiện trên màn hình; mở tất cả rồi cuộn qua thì tiêu chí đã qua không được lấy tệp.
-    var NGHI = 1500, NGHI_LOI = 15000, hien = {}, hen = {}, ban = false;
-    /** Tệp chưa đọc đầu tiên của tiêu chí: {f, can: [{k, tu}]}; không còn thì null. */
-    function tepChuaDoc(ma) {
-      var kq = null;
-      o.tep(ma).some(function (f) {
+    /** Đọc các tệp chưa đọc của một tiêu chí khi người dùng bấm nút. Bấm nhiều tiêu chí thì lần lượt, mỗi lúc 01 tệp. */
+    function docTep(ma) {
+      var dv = o.dv();
+      o.tep(ma).forEach(function (f) {
         var tu = 0, can = [];
-        window.PACA_GHEP.phan(f).forEach(function (x) { var k = khoa(ma, x.ten, x.kb); if (!tin[k]) can.push({ k: k, tu: tu }); tu += x.trang; });
-        if (can.length) kq = { f: f, can: can };
-        return !!kq;
+        window.PACA_GHEP.phan(f).forEach(function (x) {
+          var k = khoa(ma, x.ten, x.kb);
+          if (chuaDoc(k)) { tin[k] = 'dang'; can.push({ k: k, tu: tu }); }
+          tu += x.trang;
+        });
+        if (!can.length) return;
+        hang = hang.then(function () {
+          if (o.dv() !== dv) throw new Error('đã đăng xuất hoặc đổi đơn vị');
+          return o.lay(ma, f.fileId);
+        }).then(function (r) { return doc(window.PACA_GHEP.giaiB64(r.base64), can); }).then(function (r) {
+          can.forEach(function (c, i) { tin[c.k] = r[i] ? { dong: r[i].dong } : {}; });
+          luu();
+        }).catch(function () { can.forEach(function (c) { tin[c.k] = { loi: 1 }; }); }).then(function () { if (o.dv() === dv) o.ve(ma); });
       });
-      return kq;
-    }
-    function docTiep() {
-      if (ban || !o.canDoc()) return;
-      var ma = Object.keys(hien).filter(function (m) { return hien[m].isConnected && hien[m].open && tepChuaDoc(m); })
-        .sort(function (a, b) { return hien[a].getBoundingClientRect().top - hien[b].getBoundingClientRect().top; })[0];
-      if (!ma) return;
-      var x = tepChuaDoc(ma), loi = false;
-      ban = true;
-      x.can.forEach(function (c) { tin[c.k] = 'dang'; });
       o.ve(ma);
-      o.lay(ma, x.f.fileId).then(function (r) { return doc(window.PACA_GHEP.giaiB64(r.base64), x.can); }).then(function (r) {
-        x.can.forEach(function (c, i) { tin[c.k] = r[i] ? { dong: r[i].dong } : {}; });
-        luu();
-      }).catch(function () { loi = true; x.can.forEach(function (c) { tin[c.k] = { loi: 1 }; }); }).then(function () {
-        o.ve(ma);
-        setTimeout(function () { ban = false; docTiep(); }, loi ? NGHI_LOI : NGHI);
-      });
     }
-    function vao(ma, d) { hien[ma] = d; docTiep(); }
-    var mat = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(function (l) {
-      l.forEach(function (x) {
-        var d = x.target, ma = d.dataset.tc;
-        if (x.isIntersecting) { clearTimeout(hen[ma]); hen[ma] = setTimeout(function () { vao(ma, d); }, 500); } // dừng lại nửa giây mới tính là đang xem
-        else if (!hien[ma] || hien[ma] === d) { clearTimeout(hen[ma]); delete hien[ma]; }
-      });
-    });
-    o.vung.addEventListener('toggle', function (e) {
-      var d = e.target, ma = d.dataset.tc;
-      if (!ma) return;
-      if (mat) mat.unobserve(d);
-      clearTimeout(hen[ma]); delete hien[ma];
-      if (!d.open) return;
-      ds(ma).forEach(function (x) { if (x.da && tin[x.k] && tin[x.k].loi) delete tin[x.k]; }); // mở lại tiêu chí: đọc lại tệp bị lỗi
-      if (mat) mat.observe(d); else vao(ma, d);
-    }, true);
     o.vung.addEventListener('click', function (e) {
       var b = e.target.closest('[data-dviec]');
       if (!b) return;
       var ma = b.closest('[data-dma]').dataset.dma, cu = b.textContent;
-      var chu = ds(ma).map(function (x) { return (tin[x.k] || {}).dong; }).filter(Boolean).join('\n');
+      if (b.dataset.dviec === 'doc') { docTep(ma); return; }
+      var chu = ds(ma).map(function (k) { return (tin[k] || {}).dong; }).filter(Boolean).join('\n');
       sangChep(chu).then(function () { b.textContent = 'Đã chép'; }, function () { b.textContent = 'Không chép được, hãy bôi đen để chép'; })
         .then(function () { setTimeout(function () { b.textContent = cu; }, 2500); });
     });
-    return { dong: dong, chan: chan, chon: chon };
+    return { dong: dong, chan: chan };
   }
 
   if (typeof window !== 'undefined') window.PACA_DOC_VB = { doc: doc, tao: tao };
