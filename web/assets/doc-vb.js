@@ -285,12 +285,12 @@
     }
     /** Dòng thông tin ngay dưới tên một tệp. */
     function dong(ma, ten, kb) {
-      var k = khoa(ma, ten, kb), t = tin[k];
+      var t = tin[khoa(ma, ten, kb)];
       if (!t) return '';
       if (t === 'dang') return '<div class="tt-tep muted">Đang đọc thông tin văn bản...</div>';
       if (t.loi) return '<div class="tt-tep muted">Chưa đọc được thông tin văn bản do lỗi kết nối hoặc lỗi tệp.</div>';
       if (!t.dong) return '<div class="tt-tep muted">Không đọc được thông tin văn bản (thường do bản quét dạng ảnh), đề nghị mở tệp để ghi.</div>';
-      return '<div class="tt-tep" data-dma="' + esc(ma) + '"><span class="nd">' + esc(t.dong) + '</span> <button type="button" class="btn nho vien" data-dviec="chep" data-k="' + esc(k) + '">Sao chép</button>' +
+      return '<div class="tt-tep"><span class="nd">' + esc(t.dong) + '</span>' +
         (t.thieu.length ? '<br><span class="do">Không đọc được: ' + esc(t.thieu.join(', ')) + '. Mở tệp để ghi bổ sung.</span>' : '') + '</div>';
     }
     /** Phần chung dưới danh sách tệp: nút đọc các tệp đã tải lên từ trước, lời nhắc đối chiếu. */
@@ -300,7 +300,7 @@
       if (!chua && !n) return '';
       return '<div class="tt-chan" data-dma="' + esc(ma) + '">' + (n ? '<p class="muted">Thông tin dưới tên tệp do máy tự đọc ở trang đầu, có thể sai: đơn vị đối chiếu với văn bản, tự sao chép vào ô cần ghi và sửa lại cho đúng.</p>' : '') +
         (chua ? '<button type="button" class="btn nho vien" data-dviec="doc"' + (dang ? ' disabled' : '') + '>' + (dang ? 'Đang đọc...' : 'Đọc số, ngày, trích yếu từ tệp đã tải lên') + '</button> ' : '') +
-        (n > 1 ? '<button type="button" class="btn nho vien" data-dviec="chephet">Sao chép tất cả (' + n + ')</button>' : '') + '</div>';
+        (n ? '<button type="button" class="btn nho vien" data-dviec="chephet">Sao chép tất cả tiêu đề file tải lên (' + n + ')</button>' : '') + '</div>';
     }
     /** Các tệp đang chờ tải lên của một tiêu chí thay đổi: đọc tệp mới từ máy người dùng. */
     function chon(ma, files) {
@@ -332,9 +332,9 @@
     o.vung.addEventListener('click', function (e) {
       var b = e.target.closest('[data-dviec]');
       if (!b) return;
-      var ma = b.closest('[data-dma]').dataset.dma, viec = b.dataset.dviec, cu = b.textContent;
-      if (viec === 'doc') { docCu(ma); return; }
-      var chu = viec === 'chep' ? tin[b.dataset.k].dong : ds(ma).map(function (x) { return (tin[x.k] || {}).dong; }).filter(Boolean).join('\n');
+      var ma = b.closest('[data-dma]').dataset.dma, cu = b.textContent;
+      if (b.dataset.dviec === 'doc') { docCu(ma); return; }
+      var chu = ds(ma).map(function (x) { return (tin[x.k] || {}).dong; }).filter(Boolean).join('\n');
       sangChep(chu).then(function () { b.textContent = 'Đã chép'; }, function () { b.textContent = 'Không chép được, hãy bôi đen để chép'; })
         .then(function () { setTimeout(function () { b.textContent = cu; }, 2500); });
     });
