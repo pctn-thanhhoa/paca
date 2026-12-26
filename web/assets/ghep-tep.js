@@ -187,7 +187,7 @@
    * Tạo bộ chọn tệp cho một vùng của trang.
    * o.vung: phần tử chứa các tiêu chí; o.msg(chữ, loại); o.tep(ma): các tệp đang có trên hệ thống;
    * o.lay(ma, fileId): lấy nội dung tệp, trả Promise({base64}); o.gui(ma, goiTin): tải lên, trả Promise({files});
-   * không bắt buộc: o.dong(ma, tên, kb): HTML dưới tên một tệp; o.duoi(ma): HTML dưới danh sách tệp;
+   * không bắt buộc: o.chon(ma, files): danh sách tệp chờ vừa thay đổi; o.dong(ma, tên, kb): HTML dưới tên một tệp; o.duoi(ma): HTML dưới danh sách tệp;
    * o.xoa(ma, fileId): xóa cả tệp, trả Promise({files}); o.xong(ma, files): cập nhật danh sách tệp và vẽ lại.
    */
   function tao(o) {
@@ -244,6 +244,7 @@
         else l.push(f);
       });
       if (!l.length) delete cho[ma];
+      if (o.chon) o.chon(ma, l);
       ve(ma);
       if (loi.length) o.msg('Không nhận: ' + loi.join('; ') + '.' + (l.length ? ' Còn ' + l.length + ' tệp mới chưa tải lên.' : ''), 'warn');
       else if (tong(ma) + tongCo(ma) > maxB) o.msg(ma + ': tổng dung lượng (tính cả tệp đã tải lên) vượt quá ' + PACA_FILE_MB + ' MB. Bỏ bớt tệp hoặc quét lại với độ phân giải thấp hơn.', 'err');
@@ -381,6 +382,7 @@
       if (viec === 'bo') l.splice(i, 1);
       else { var j = viec === 'len' ? i - 1 : i + 1; if (j < 0 || j >= l.length) return; l.splice(j, 0, l.splice(i, 1)[0]); }
       if (!l.length) delete cho[ma];
+      if (o.chon) o.chon(ma, l);
       ve(ma);
     });
 

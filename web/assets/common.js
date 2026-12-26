@@ -275,7 +275,7 @@
   /** Bộ chọn, tải lên, bổ sung, xóa tệp minh chứng (ghep-tep.js). */
   var ghepTep = window.PACA_GHEP.tao({
     vung: $('#criteria'), msg: msg,
-    duoi: function (ma) { return docVb ? docVb.chan(ma) : ''; }, dong: function (ma, ten, kb) { return docVb ? docVb.dong(ma, ten, kb) : ''; },
+    chon: function (ma, l) { if (docVb) docVb.chon(ma, l); }, duoi: function (ma) { return docVb ? docVb.chan(ma) : ''; }, dong: function (ma, ten, kb) { return docVb ? docVb.dong(ma, ten, kb) : ''; },
     tep: function (ma) { return st.hs && tcByMa(ma).files || []; },
     lay: function (ma, id) { return api('layTep', { ma: ma, fileId: id }); },
     gui: function (ma, goi) {
@@ -285,7 +285,7 @@
     xong: function (ma, files) { if (!st.hs) return; var tc = tcByMa(ma); tc.files = files; refreshFiles(tc); }
   });
 
-  /** Thông tin văn bản dưới tên từng tệp: bấm nút thì máy đọc trang đầu của tệp, đơn vị tự chép, tự sửa (doc-vb.js). */
+  /** Thông tin văn bản dưới tên từng tệp: máy đọc trang đầu của tệp (tệp đã tải lên thì bấm nút mới đọc), đơn vị tự chép, tự sửa (doc-vb.js). */
   var docVb = window.PACA_DOC_VB && window.PACA_DOC_VB.tao({
     vung: $('#criteria'), dv: function () { return st.hs ? st.hs.donVi.ma : ''; },
     tep: function (ma) { return st.hs && tcByMa(ma).files || []; },

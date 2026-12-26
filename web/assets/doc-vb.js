@@ -271,11 +271,11 @@
     return navigator.clipboard ? navigator.clipboard.writeText(chu).catch(cu) : Promise.resolve().then(cu);
   }
   /**
-   * o.vung: phần tử chứa các tiêu chí; o.dv(): mã đơn vị; o.tep(ma): tệp trên hệ thống; o.lay(ma, fileId): Promise({base64}); o.ve(ma): vẽ lại khối tệp. Chỉ đọc khi người dùng bấm nút, không tự đọc.
+   * o.vung: phần tử chứa các tiêu chí; o.dv(): mã đơn vị; o.tep(ma): tệp trên hệ thống; o.lay(ma, fileId): Promise({base64}); o.ve(ma): vẽ lại khối tệp. Tệp vừa chọn: đọc ngay từ máy người dùng. Tệp đã có trên hệ thống: chỉ đọc khi bấm nút.
    * Kết quả giữ theo tên và dung lượng tệp trên máy đang dùng, để không phải lấy tệp về đọc lại sau khi tải lên, ghép tệp.
    */
   function tao(o) {
-    var tin = {}, hang = Promise.resolve(), KHO = 'paca_doc_vb3'; // tin: {khóa: 'dang' | {dong} | {}}
+    var tin = {}, cho = {}, hang = Promise.resolve(), KHO = 'paca_doc_vb3'; // tin: {khóa: 'dang' | {dong} | {}}; cho: khóa các tệp vừa chọn, chưa tải lên
     try { tin = JSON.parse(localStorage.getItem(KHO) || '{}') || {}; } catch (e) { tin = {}; }
     function khoa(ma, ten, kb) { return o.dv() + '|' + ma + '|' + ten + '|' + kb; }
     function luu() {
@@ -283,10 +283,15 @@
       Object.keys(tin).slice(-600).forEach(function (k) { if (tin[k] !== 'dang' && !tin[k].loi) x[k] = tin[k]; });
       try { localStorage.setItem(KHO, JSON.stringify(x)); } catch (e) { /* bộ nhớ đầy: bỏ qua */ }
     }
-    function ds(ma) {
+    function daCo(ma) {
       var co = [];
       o.tep(ma).forEach(function (f) { window.PACA_GHEP.phan(f).forEach(function (x) { co.push(khoa(ma, x.ten, x.kb)); }); });
       return co;
+    }
+    /** Khóa của mọi tệp: đã tải lên, rồi tới tệp vừa chọn. */
+    function ds(ma) {
+      var co = daCo(ma);
+      return co.concat((cho[o.dv() + ma] || []).filter(function (k) { return co.indexOf(k) < 0; }));
     }
     function chuaDoc(k) { return !tin[k] || !!tin[k].loi; }
     /** Dòng thông tin ngay dưới tên một tệp. */
@@ -294,7 +299,7 @@
       var t = tin[khoa(ma, ten, kb)];
       if (!t) return '';
       if (t === 'dang') return '<div class="tt-tep muted">Đang đọc thông tin văn bản...</div>';
-      if (t.loi) return '<div class="tt-tep muted">Chưa đọc được thông tin văn bản do lỗi kết nối hoặc lỗi tệp. Bấm nút đọc lần nữa.</div>';
+      if (t.loi) return '<div class="tt-tep muted">Chưa đọc được thông tin văn bản do lỗi kết nối hoặc lỗi tệp.</div>';
       if (!t.dong) return '<div class="tt-tep muted">Không đọc được thông tin văn bản (thường do bản quét dạng ảnh), đề nghị mở tệp để ghi.</div>';
       return '<div class="tt-tep nd">' + esc(t.dong) + '</div>';
     }
@@ -304,10 +309,23 @@
       if (dang) h = '<button type="button" class="btn nho vien" disabled>Đang đọc...</button>';
       else {
         if (n) h += '<p><b>Thông tin dưới tên tệp do máy tự trích xuất: đơn vị đối chiếu với văn bản, tự sao chép vào ô cần ghi và sửa lại cho đúng.</b></p>';
-        if (l.some(chuaDoc)) h += '<button type="button" class="btn nho vien" data-dviec="doc">Đọc tiêu đề file đã tải lên</button> ';
+        if (daCo(ma).some(chuaDoc)) h += '<button type="button" class="btn nho vien" data-dviec="doc">Đọc tiêu đề file đã tải lên</button> ';
         if (n) h += '<button type="button" class="btn nho vien" data-dviec="chephet">Sao chép tất cả tiêu đề file tải lên (' + n + ')</button>';
       }
       return h ? '<div class="tt-chan" data-dma="' + esc(ma) + '">' + h + '</div>' : '';
+    }
+    /** Danh sách tệp chờ tải lên của một tiêu chí thay đổi: đọc ngay các tệp mới, không qua máy chủ. */
+    function chon(ma, files) {
+      cho[o.dv() + ma] = files.map(function (f) {
+        var k = khoa(ma, f.name.trim().slice(0, 150), Math.max(1, Math.round(f.size / 1024)));
+        if (chuaDoc(k)) {
+          tin[k] = 'dang';
+          hang = hang.then(function () { return f.arrayBuffer(); }).then(function (b) { return doc(new Uint8Array(b), [{ tu: 0 }]); }).then(function (r) {
+            tin[k] = r[0] ? { dong: r[0].dong } : {}; luu();
+          }).catch(function () { tin[k] = { loi: 1 }; }).then(function () { o.ve(ma); });
+        }
+        return k;
+      });
     }
     /** Đọc các tệp chưa đọc của một tiêu chí khi người dùng bấm nút. Bấm nhiều tiêu chí thì lần lượt, mỗi lúc 01 tệp. */
     function docTep(ma) {
@@ -339,7 +357,7 @@
       sangChep(chu).then(function () { b.textContent = 'Đã chép'; }, function () { b.textContent = 'Không chép được, hãy bôi đen để chép'; })
         .then(function () { setTimeout(function () { b.textContent = cu; }, 2500); });
     });
-    return { dong: dong, chan: chan };
+    return { dong: dong, chan: chan, chon: chon };
   }
 
   if (typeof window !== 'undefined') window.PACA_DOC_VB = { doc: doc, tao: tao };
