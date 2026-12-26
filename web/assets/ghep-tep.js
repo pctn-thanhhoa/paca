@@ -22,7 +22,7 @@
         var s = document.createElement('script');
         s.src = goc + 'vendor/pdf-lib.min.js?v=1.17.1';
         s.onload = function () { ok(window.PDFLib); };
-        s.onerror = function () { napLib = null; s.remove(); ko(new Error('Không nạp được công cụ ghép tệp, kiểm tra kết nối mạng rồi bấm lại.')); };
+        s.onerror = function () { napLib = null; s.remove(); ko(new Error('Không nạp được công cụ xử lý tệp PDF, kiểm tra kết nối mạng rồi bấm lại.')); };
         document.head.appendChild(s);
       });
     }
@@ -383,6 +383,6 @@
     };
   }
 
-  if (typeof window !== 'undefined') window.PACA_GHEP = { tao: tao, danhSach: danhSach };
+  if (typeof window !== 'undefined') window.PACA_GHEP = { tao: tao, danhSach: danhSach, thuVien: thuVien };
   if (typeof module !== 'undefined') module.exports = { ghep: ghep, tao: tao, danhSach: danhSach };
 })();

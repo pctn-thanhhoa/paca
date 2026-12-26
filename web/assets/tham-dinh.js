@@ -140,9 +140,9 @@
     }).join('') || '<tr><td colspan="11" class="muted">Không có đơn vị phù hợp.</td></tr>';
   }
 
-  /** Xuất Word danh sách đơn vị cần đôn đốc (chưa nhập đủ tiêu chí phải nhập, kể cả đã gửi), theo số liệu mới nhất và ô lọc Loại đơn vị, Người theo dõi đang chọn. */
-  function xuatChuaGui() {
-    var b = $('#btnChuaGui');
+  /** Xuất PDF danh sách đơn vị cần đôn đốc (chưa nhập đủ tiêu chí phải nhập, kể cả đã gửi), theo số liệu mới nhất và ô lọc Loại đơn vị, Người theo dõi đang chọn. */
+  function xuatDonDoc() {
+    var b = $('#btnDonDoc');
     b.disabled = true;
     msg('Đang lấy số liệu mới nhất...', 'info');
     api('tdTongQuan', {}).then(function (res) {
@@ -153,9 +153,10 @@
       if (!list.length) { msg('Các đơn vị trong phạm vi đang chọn đã nhập đủ tiêu chí, không còn đơn vị cần đôn đốc.', 'ok'); return; }
       var d = new Date(), hai = function (n) { return (n < 10 ? '0' : '') + n; };
       var phamVi = [loai ? $('#fLoai').selectedOptions[0].text : '', nguoi ? 'chuyên viên theo dõi ' + nguoi : ''].filter(Boolean).join('; ');
-      window.PACA_PHIEU.chuaGui({ list: list, tongSo: pv.length, phamVi: phamVi, luc: res.luc, nam: st.nam },
-        'Don_vi_can_don_doc_' + hai(d.getDate()) + '.' + hai(d.getMonth() + 1) + '.' + d.getFullYear());
-      msg('Đã xuất danh sách ' + list.length + '/' + pv.length + ' đơn vị cần đôn đốc' + (phamVi ? ' (' + phamVi + ')' : '') + '.', 'ok');
+      return window.PACA_PHIEU.donDoc({ list: list, tongSo: pv.length, phamVi: phamVi, luc: res.luc, nam: st.nam },
+        'Don_vi_can_don_doc_' + hai(d.getDate()) + '.' + hai(d.getMonth() + 1) + '.' + d.getFullYear()).then(function () {
+        msg('Đã xuất PDF danh sách ' + list.length + '/' + pv.length + ' đơn vị cần đôn đốc' + (phamVi ? ' (' + phamVi + ')' : '') + '.', 'ok');
+      });
     }).catch(function (e) { msg('Chưa xuất được: ' + e.message, 'err'); })
       .then(function () { b.disabled = false; });
   }
@@ -418,7 +419,7 @@
     ['#fLoai', '#fTT', '#fTD', '#fCho'].forEach(function (s) { $(s).addEventListener('change', renderList); });
     $('#fTim').addEventListener('input', renderList);
     $('#dsBody').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-u]'); if (tr) openUnit(tr.dataset.u); });
-    $('#btnChuaGui').addEventListener('click', xuatChuaGui);
+    $('#btnDonDoc').addEventListener('click', xuatDonDoc);
     $('#btnBack').addEventListener('click', function () {
       st.inDetail = false;
       $('#detailView').classList.add('hidden'); $('#listView').classList.remove('hidden'); reload();
