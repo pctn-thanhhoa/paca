@@ -462,6 +462,16 @@
     };
   }
 
+  /** Máy chủ không trả lời thì thôi chờ, báo lỗi để đơn vị bấm lưu lại (lưu lại cùng nội dung không làm sai dữ liệu). */
+  var CHO_LUU = 120000;
+  function quaHan(p) {
+    var hen;
+    var het = new Promise(function (_, loi) {
+      hen = setTimeout(function () { loi(new Error('máy chủ chưa trả lời sau 2 phút. Nội dung vẫn còn trên màn hình, bấm "Lưu dữ liệu" lại.')); }, CHO_LUU);
+    });
+    return Promise.race([p, het]).then(function (v) { clearTimeout(hen); return v; }, function (e) { clearTimeout(hen); throw e; });
+  }
+
   /** tuDong: lưu sau khi tải tệp, không chuyển con trỏ về đầu trang. */
   function save(tuDong) {
     if (st.saving) return Promise.resolve();
@@ -475,7 +485,7 @@
     st.saving = true;
     $('#btnSave').disabled = true;
     msg('Đang lưu dữ liệu...', 'info');
-    return api('luu', p).then(function (res) {
+    return quaHan(api('luu', p)).then(function (res) {
       // Ô sửa trong lúc đang lưu thì chưa có trong lần gửi này: giữ trạng thái chưa lưu
       Object.keys(guiSua).forEach(function (ma) { if (st.sua[ma] === guiSua[ma]) delete st.sua[ma]; });
       if (st.suaVv === guiVv) st.suaVv = 0;
@@ -489,8 +499,13 @@
         (con ? ' Có nội dung vừa sửa trong lúc lưu, bấm "Lưu dữ liệu" lần nữa.' : '') +
         (!tuDong && thieu.length ? ' Lưu ý: ' + thieu.length + ' tiêu chí đã có tệp nhưng các ô nội dung còn TRỐNG: ' + thieu.join(', ') + '.' : ''),
         con || (!tuDong && thieu.length) ? 'warn' : 'ok');
-    }).catch(function (e) { msg('Chưa lưu được: ' + e.message, 'err'); throw e; })
-      .then(function () { st.saving = false; $('#btnSave').disabled = !st.hs.duocSua; });
+    }).then(moNutLuu, function (e) { moNutLuu(); msg('Chưa lưu được: ' + e.message, 'err'); throw e; });
+  }
+
+  /** Lưu xong hay lưu lỗi đều phải mở lại nút, để đơn vị bấm lưu lại được. */
+  function moNutLuu() {
+    st.saving = false;
+    $('#btnSave').disabled = !(st.hs && st.hs.duocSua);
   }
 
 
