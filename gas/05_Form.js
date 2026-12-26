@@ -48,8 +48,101 @@ function pacaOptLabel(f, v) {
   return o ? o.t : (v == null ? '' : String(v));
 }
 
-/** Chuẩn hóa sổ vụ việc (dùng ở máy chủ). Ném lỗi nếu có giá trị không hợp lệ. */
-function pacaCleanVuViec(list, numFn) {
+/** Câu báo khi ô số ghi không đúng. */
+function pacaLoiSo(f) {
+  return f.type === 'money' ? 'phải là số không âm, ghi đủ số tiền bằng đồng, ví dụ 1.500.000 (không ghi "triệu", "tỷ")' : 'phải là số không âm, chỉ ghi chữ số, ví dụ 12';
+}
+/** Đọc ô số (number, money); sai thì ném lỗi. Số tiền tính bằng đồng nên không có phần lẻ. */
+function pacaDocO(f, v) {
+  var n = pacaDocSo(v, f.type === 'money');
+  if (isNaN(n) || n < 0 || (f.type === 'money' && n % 1)) throw new Error('"' + f.t + '" ' + pacaLoiSo(f) + '.');
+  if (f.type === 'number' && n > 1e7) throw new Error('"' + f.t + '" vượt quá giới hạn.');
+  return n;
+}
+
+/** Kiểm tra, chuẩn hóa giá trị một ô nhập (máy chủ và trang web dùng chung). */
+function pacaCleanValue(f, v) {
+  if (pacaIsBlank(v)) return '';
+  var s = String(v).trim().slice(0, 3000);
+  if (f.type === 'check') return pacaYes(s) ? 'Có' : '';
+  if (f.type === 'yesno') {
+    if (pacaYes(s)) return 'Có';
+    if (pacaNo(s)) return 'Không';
+    throw new Error('Giá trị không hợp lệ ở "' + f.t + '".');
+  }
+  if (f.type === 'number' || f.type === 'money') return pacaDocO(f, v);
+  if (f.type === 'select') {
+    if (!(f.options || []).some(function (o) { return String(o.v) === s; })) throw new Error('Lựa chọn không hợp lệ ở "' + f.t + '".');
+    return pacaNum(s);
+  }
+  return s;
+}
+
+/** Hai giá trị của một ô có như nhau không (số 5 và chữ "5", ô trống và chưa có). */
+function pacaBangNhau(a, b) {
+  return String(a == null ? '' : a).trim() === String(b == null ? '' : b).trim();
+}
+
+/**
+ * Ghép các ô vừa sửa (sua) vào nội dung đang lưu (cu) của một tiêu chí; ô nào sai thì chỉ ô đó không được ghi.
+ * goc: {k: [các giá trị trang web đã biết trước khi sửa]}. Giá trị đang lưu không nằm trong số đó (và khác nội dung mới) nghĩa là
+ * máy khác vừa ghi: không ghi đè, trả nội dung đang có để người nhập đối chiếu.
+ * Trả { values, daLuu: [k], loi: [{k, loi, xungDot, dangCo}] }.
+ */
+function pacaGhepO(fields, cu, sua, goc) {
+  cu = cu || {}; sua = sua || {}; goc = goc || {};
+  var values = {}, daLuu = [], loi = [];
+  fields.forEach(function (f) {
+    var k = f.k, v = cu[k];
+    if (Object.prototype.hasOwnProperty.call(sua, k)) {
+      try {
+        var moi = pacaCleanValue(f, sua[k]);
+        if (!pacaBangNhau(moi, v) && Array.isArray(goc[k]) && !goc[k].some(function (g) { return pacaBangNhau(g, v); })) {
+          loi.push({ k: k, xungDot: true, dangCo: v == null ? '' : v, loi: 'Ô này vừa được ghi nội dung khác từ máy khác nên chưa lưu.' });
+        } else { v = moi; daLuu.push(k); }
+      } catch (e) { loi.push({ k: k, loi: e.message }); }
+    }
+    if (!pacaIsBlank(v)) values[k] = v;
+  });
+  if (values.khongThuocDien === 'Có' && !values.ghiChu && daLuu.length) {
+    return { values: cu, daLuu: [], loi: loi.filter(function (x) { return x.k !== 'ghiChu'; }).concat([{ k: 'ghiChu', loi: 'Đơn vị đánh dấu "không thuộc diện" thì phải ghi rõ lý do ở ô này. Tiêu chí này chưa lưu.' }]) };
+  }
+  return { values: values, daLuu: daLuu, loi: loi };
+}
+
+/**
+ * Xử lý một lượt lưu (phan: 2) của trang nhập liệu; hàm thuần, máy chủ và chế độ thử nghiệm dùng chung.
+ * allowed: {mã: {fields}}; dangCo: {mã: {values}} đang lưu; vvCu: sổ vụ việc đang lưu (null nếu đơn vị không có sổ).
+ * Trả { clean: {mã: values cần ghi}, daLuu: {mã: [ô]}, giaTri: {mã: values sau lượt lưu}, so: sổ cần ghi hoặc null, loi: [...] }.
+ */
+function pacaXuLyLuu(req, allowed, dangCo, vvCu) {
+  var kq = { clean: {}, daLuu: {}, giaTri: {}, so: null, loi: [] }, gocs = req.goc || {};
+  Object.keys(req.duLieu || {}).forEach(function (ma) {
+    if (!allowed[ma]) return; // bỏ qua tiêu chí không thuộc phạm vi đơn vị
+    var g = pacaGhepO(allowed[ma].fields, (dangCo[ma] || {}).values, req.duLieu[ma], gocs[ma]);
+    if (g.daLuu.length) { kq.clean[ma] = g.values; kq.daLuu[ma] = g.daLuu; }
+    kq.giaTri[ma] = g.values;
+    g.loi.forEach(function (x) { x.ma = ma; kq.loi.push(x); });
+  });
+  if (req.vuViec === undefined || !vvCu) return kq;
+  try { kq.so = pacaCleanVuViec(req.vuViec); } catch (e) { kq.loi.push({ ma: 'VV', dong: e.dong, k: e.k, loi: e.message }); return kq; }
+  var cu = JSON.stringify(vvCu);
+  if (cu !== JSON.stringify(kq.so) && Array.isArray(req.vuViecGoc) && req.vuViecGoc.indexOf(cu) < 0) {
+    kq.so = null;
+    kq.loi.push({ ma: 'VV', xungDot: true, dangCo: vvCu, loi: 'Sổ vụ việc vừa được cập nhật từ máy khác nên sổ trên màn hình chưa lưu.' });
+  }
+  return kq;
+}
+
+/** Lỗi ở một ô của sổ vụ việc: ghi kèm dòng (từ 0) và khóa ô để trang web chỉ đúng chỗ. */
+function pacaLoiVuViec(i, k, noiDung) {
+  var e = new Error('Sổ vụ việc dòng ' + (i + 1) + ': ' + noiDung);
+  e.dong = i; e.k = k;
+  return e;
+}
+
+/** Chuẩn hóa sổ vụ việc (máy chủ và trang web dùng chung). Ném lỗi nếu có giá trị không hợp lệ. */
+function pacaCleanVuViec(list) {
   if (!list) return [];
   if (!Array.isArray(list)) throw new Error('Sổ vụ việc không hợp lệ.');
   if (list.length > PACA_VU_VIEC_TOI_DA) throw new Error('Sổ vụ việc tối đa ' + PACA_VU_VIEC_TOI_DA + ' dòng.');
@@ -61,20 +154,18 @@ function pacaCleanVuViec(list, numFn) {
       if (v === null || v === undefined || String(v).trim() === '') return;
       var s = String(v).trim().slice(0, 1000);
       if (f.type === 'select') {
-        if (!(f.options || []).some(function (x) { return x.v === s; })) throw new Error('Sổ vụ việc dòng ' + (i + 1) + ': lựa chọn "' + f.t + '" không hợp lệ.');
+        if (!(f.options || []).some(function (x) { return x.v === s; })) throw pacaLoiVuViec(i, f.k, 'lựa chọn "' + f.t + '" không hợp lệ.');
         o[f.k] = s;
       } else if (f.type === 'number' || f.type === 'money') {
-        var n = numFn(s);
-        if (!/\d/.test(s) || n < 0) throw new Error('Sổ vụ việc dòng ' + (i + 1) + ': "' + f.t + '" phải là số không âm.');
-        o[f.k] = n;
+        try { o[f.k] = pacaDocO(f, v); } catch (e) { throw pacaLoiVuViec(i, f.k, e.message); }
       } else o[f.k] = s;
       any = true;
     });
     if (!any) return;
-    if (!o.moTa) throw new Error('Sổ vụ việc dòng ' + (i + 1) + ': cần ghi tóm tắt vụ việc.');
-    if (!o.nguon) throw new Error('Sổ vụ việc dòng ' + (i + 1) + ': cần chọn nguồn phát hiện.');
-    if ((o.soDaXuLy || 0) > (o.soViPham || 0) && o.soViPham !== undefined) throw new Error('Sổ vụ việc dòng ' + (i + 1) + ': số đã xử lý lớn hơn số vi phạm.');
-    if ((o.tienDaThu || 0) > (o.tienPhaiThu || 0) && o.tienPhaiThu !== undefined) throw new Error('Sổ vụ việc dòng ' + (i + 1) + ': số tiền đã thu lớn hơn số phải thu.');
+    if (!o.moTa) throw pacaLoiVuViec(i, 'moTa', 'cần ghi tóm tắt vụ việc.');
+    if (!o.nguon) throw pacaLoiVuViec(i, 'nguon', 'cần chọn nguồn phát hiện.');
+    if ((o.soDaXuLy || 0) > (o.soViPham || 0) && o.soViPham !== undefined) throw pacaLoiVuViec(i, 'soDaXuLy', 'số đã xử lý lớn hơn số vi phạm.');
+    if ((o.tienDaThu || 0) > (o.tienPhaiThu || 0) && o.tienPhaiThu !== undefined) throw pacaLoiVuViec(i, 'tienDaThu', 'số tiền đã thu lớn hơn số phải thu.');
     out.push(o);
   });
   return out;
@@ -257,7 +348,7 @@ function pacaTenTep(unit, stt, tenGoc) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { PACA_FILE_MB: PACA_FILE_MB, PACA_NHAN_TEP: PACA_NHAN_TEP, pacaKhongDau: pacaKhongDau, pacaThuMucTC: pacaThuMucTC, pacaTenDvTep: pacaTenDvTep, pacaSttTiep: pacaSttTiep, pacaTenTep: pacaTenTep, pacaCleanThanhPhan: pacaCleanThanhPhan, pacaSoTep: pacaSoTep, pacaDauTenGoc: pacaDauTenGoc, pacaHdDonVi: pacaHdDonVi, PACA_F_KHONG_THUOC_DIEN: PACA_F_KHONG_THUOC_DIEN,
+  module.exports = { PACA_FILE_MB: PACA_FILE_MB, PACA_NHAN_TEP: PACA_NHAN_TEP, pacaKhongDau: pacaKhongDau, pacaThuMucTC: pacaThuMucTC, pacaTenDvTep: pacaTenDvTep, pacaSttTiep: pacaSttTiep, pacaTenTep: pacaTenTep, pacaCleanThanhPhan: pacaCleanThanhPhan, pacaSoTep: pacaSoTep, pacaDauTenGoc: pacaDauTenGoc, pacaCleanValue: pacaCleanValue, pacaGhepO: pacaGhepO, pacaXuLyLuu: pacaXuLyLuu, pacaBangNhau: pacaBangNhau, pacaHdDonVi: pacaHdDonVi, PACA_F_KHONG_THUOC_DIEN: PACA_F_KHONG_THUOC_DIEN,
     pacaFieldsFor: pacaFieldsFor, pacaCriteriaForUnit: pacaCriteriaForUnit, pacaFormList: pacaFormList,
     pacaIsOptional: pacaIsOptional, pacaGroupNames: pacaGroupNames, pacaCleanVuViec: pacaCleanVuViec,
     pacaDoiChieuVuViec: pacaDoiChieuVuViec, pacaCoSoVuViec: pacaCoSoVuViec, pacaOptLabel: pacaOptLabel,

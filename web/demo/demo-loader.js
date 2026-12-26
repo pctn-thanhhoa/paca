@@ -6,7 +6,7 @@
   function load(src) {
     return new Promise(function (res, rej) {
       var s = document.createElement('script');
-      s.src = base + src; s.onload = res; s.onerror = function () { rej(new Error('Không nạp được ' + src)); };
+      s.src = base + src + '?v=luu5'; s.onload = res; s.onerror = function () { rej(new Error('Không nạp được ' + src)); };
       document.head.appendChild(s);
     });
   }
@@ -119,7 +119,8 @@
       var vals = d.data[u.ma] || {}, rv = d.rv[u.ma] || {}, crit = pacaCriteriaForUnit(u);
       var filled = function (ma) { var v = vals[ma] || {}; return Object.keys(v).some(function (k) { return k !== 'ghiChu' && v[k] !== ''; }); };
       var bb = crit.filter(function (x) { return !pacaIsOptional(x); });
-      var tk = { daNhap: bb.filter(function (x) { return filled(x.c.ma); }).length, phaiNhap: bb.length, daThamDinh: 0, cho: 0, boSung: 0, khongDat: 0 };
+      var coTep = function (ma) { return ((d.files[u.ma] || {})[ma] || []).length > 0; };
+      var tk = { daNhap: bb.filter(function (x) { return filled(x.c.ma); }).length, coTep: bb.filter(function (x) { return !filled(x.c.ma) && coTep(x.c.ma); }).length, phaiNhap: bb.length, daThamDinh: 0, cho: 0, boSung: 0, khongDat: 0 };
       crit.forEach(function (x) {
         var r = rv[x.c.ma] || {};
         if (r.label === 'Yêu cầu bổ sung') tk.boSung++; else if (r.label) { tk.daThamDinh++; if (r.label === 'Không đạt') tk.khongDat++; }
@@ -166,13 +167,20 @@
       if (window.PACA_XEM) return { success: false, message: 'Chế độ xem thử: không nhập, không gửi được dữ liệu.' };
       var info = d.units[ma] = d.units[ma] || {};
       if (req.action === 'luu') {
-        Object.assign(info, req.thongTin, { trangThai: 'Đã gửi', nopLuc: now() });
-        if (req.vuViec) d.vv[ma] = pacaCleanVuViec(req.vuViec, pacaNum);
-        Object.keys(req.duLieu || {}).forEach(function (k) {
-          if (JSON.stringify((d.data[ma] || {})[k] || {}) !== JSON.stringify(req.duLieu[k]) && d.rv[ma] && d.rv[ma][k]) d.rv[ma][k].suaSau = true;
+        var hs0 = hoSo(ma), allowed = {}, dangCo = {}, luc = now();
+        hs0.tieuChi.forEach(function (t) { allowed[t.ma] = t; dangCo[t.ma] = { values: t.values }; });
+        var kq = pacaXuLyLuu(req, allowed, dangCo, hs0.coSoVuViec ? hs0.vuViec : null), n = 0;
+        Object.keys(kq.clean).forEach(function (k) {
+          if (JSON.stringify(dangCo[k].values) === JSON.stringify(kq.clean[k])) return;
+          n++;
+          if (d.rv[ma] && d.rv[ma][k]) d.rv[ma][k].suaSau = true;
+          (d.data[ma] = d.data[ma] || {})[k] = kq.clean[k];
         });
-        d.data[ma] = Object.assign({}, d.data[ma], req.duLieu); put(d); // trang web chỉ gửi tiêu chí đã sửa
-        return { success: true, message: 'Đã gửi dữ liệu (thử nghiệm).', capNhatLuc: now() };
+        if (kq.so) d.vv[ma] = kq.so;
+        var coLuu = Object.keys(kq.daLuu).length > 0 || !!kq.so || !kq.loi.length;
+        if (coLuu) Object.assign(info, req.thongTin, { trangThai: 'Đã gửi', nopLuc: luc });
+        put(d);
+        return { success: true, message: 'Đã lưu dữ liệu (' + n + ' tiêu chí có thay đổi) - thử nghiệm.', capNhatLuc: luc, coLuu: coLuu, daLuu: kq.daLuu, giaTri: kq.giaTri, loi: kq.loi, vuViec: kq.so || undefined };
       }
       if (req.action === 'taiLen') return luuTep(d, ma, unitOf(ma), req);
       if (req.action === 'layTep') return layTep(d, ma, req);

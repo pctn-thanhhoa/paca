@@ -46,7 +46,7 @@ function pacaNo(v) {
 /** Đọc số kiểu Việt Nam: "1.234.567", "1 234 567", "12,5", "12.5". */
 function pacaNum(v) {
   if (typeof v === 'number') return isFinite(v) ? v : 0;
-  var s = String(v == null ? '' : v).trim().replace(/\s/g, '').replace(/đ|đồng|vnd/gi, '');
+  var s = String(v == null ? '' : v).trim().replace(/\s/g, '').replace(/đồng|vnđ|vnd|đ/gi, '');
   if (!s) return 0;
   if (s.indexOf(',') >= 0 && s.indexOf('.') >= 0) s = s.replace(/\./g, '').replace(',', '.');
   else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
@@ -54,6 +54,23 @@ function pacaNum(v) {
   else s = s.replace(',', '.');
   var n = parseFloat(s);
   return isFinite(n) ? n : 0;
+}
+
+/**
+ * Đọc số người dùng gõ vào ô số, chặt chẽ: chỉ nhận cách viết rõ ràng ("1.500.000", "1 500 000", "12,5"), còn lại trả NaN
+ * ("15 triệu", "3/5", "khoảng 10") để báo cho người nhập sửa, không tự đoán. tien: ô số tiền, nhận thêm chữ "đồng", "đ" ở cuối.
+ */
+function pacaDocSo(v, tien) {
+  if (typeof v === 'number') return isFinite(v) ? v : NaN;
+  var s = String(v == null ? '' : v).replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+  if (tien) s = s.replace(/\s*(đồng|vnđ|vnd|đ)\.?$/i, '');
+  if (/^\d{1,3}( \d{3})+([.,]\d{1,2})?$/.test(s)) s = s.replace(/ /g, '');
+  if (/^\d+$/.test(s)) return Number(s);
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ''));
+  if (/^\d{4,}[.,]\d{3}$/.test(s)) return NaN; // "1500.000": không rõ 1.500 hay 1.500.000
+  if (/^\d+[.,]\d+$/.test(s)) return Number(s.replace(',', '.'));
+  return NaN;
 }
 
 function pacaParentCode(ma) {
@@ -413,5 +430,5 @@ function pacaScore(input) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { pacaCoVanBan: pacaCoVanBan, pacaScore: pacaScore, pacaNum: pacaNum, pacaRound2: pacaRound2, pacaYes: pacaYes, pacaUnitApplies: pacaUnitApplies, pacaParentCode: pacaParentCode, pacaDvTrangThai: pacaDvTrangThai, pacaTinhTuVanBan: pacaTinhTuVanBan, PACA_CQCM: PACA_CQCM };
+  module.exports = { pacaCoVanBan: pacaCoVanBan, pacaScore: pacaScore, pacaNum: pacaNum, pacaDocSo: pacaDocSo, pacaRound2: pacaRound2, pacaYes: pacaYes, pacaNo: pacaNo, pacaIsBlank: pacaIsBlank, pacaUnitApplies: pacaUnitApplies, pacaParentCode: pacaParentCode, pacaDvTrangThai: pacaDvTrangThai, pacaTinhTuVanBan: pacaTinhTuVanBan, PACA_CQCM: PACA_CQCM };
 }

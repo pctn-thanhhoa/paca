@@ -190,7 +190,9 @@
    * o.xoa(ma, fileId): xóa cả tệp, trả Promise({files}); o.xong(ma, files): cập nhật danh sách tệp và vẽ lại.
    */
   function tao(o) {
-    var cho = {}, dang = {}, hang = Promise.resolve();
+    var cho = {}, dang = {}, doi = {}, hang = Promise.resolve();
+    var dot = 0; // tăng khi đăng xuất, đổi đơn vị: việc đang chạy của đợt trước dừng lại, không gửi tiếp, không cập nhật màn hình
+    function conDot(d) { if (d !== dot) throw Object.assign(new Error('đã dừng'), { dung: true }); }
     var maxB = PACA_FILE_MB * 1048576;
     function ds(ma) { return cho[ma] || []; }
     function tong(ma) { return ds(ma).reduce(function (s, f) { return s + f.size; }, 0); }
@@ -201,7 +203,7 @@
     }
 
     function html(ma) {
-      var l = ds(ma), n = l.length, t = tong(ma), co = tongCo(ma), ban = !!dang[ma], qua = n > 0 && t + co > maxB, dis = ban ? ' disabled' : '';
+      var l = ds(ma), n = l.length, t = tong(ma), co = tongCo(ma), ban = !!(dang[ma] || doi[ma]), qua = n > 0 && t + co > maxB, dis = ban ? ' disabled' : '';
       var nut = function (viec, i, chu, nhan, tat) {
         return '<button type="button" class="btn nho vien" data-gviec="' + viec + '" data-i="' + i + '" title="' + nhan + '" aria-label="' + nhan + '"' + (ban || tat ? ' disabled' : '') + '>' + chu + '</button>';
       };
@@ -212,12 +214,13 @@
         h += '<ol>' + l.map(function (f, i) {
           return '<li><span>' + (i + 1) + '. ' + esc(f.name) + ' <span class="muted">(' + dungLuong(f.size) + ')</span></span>' +
             (n > 1 ? nut('len', i, '▲', 'Đưa lên trước', i === 0) + nut('xuong', i, '▼', 'Đưa xuống sau', i === n - 1) : '') + nut('bo', i, 'Bỏ', 'Bỏ tệp này', false) + '</li>';
-        }).join('') + '</ol><p class="cho">' + (ban ? 'ĐANG TẢI LÊN ' + n + ' tệp, vui lòng chờ...' :
+        }).join('') + '</ol><p class="cho">' + (doi[ma] ? 'ĐANG CHỜ tải xong tệp của tiêu chí khác, sẽ tự tải lên ' + n + ' tệp này...' :
+          ban ? 'ĐANG TẢI LÊN ' + n + ' tệp, vui lòng chờ...' :
           qua ? 'VƯỢT QUÁ ' + PACA_FILE_MB + ' MB (tính cả tệp đã tải lên): bỏ bớt tệp hoặc quét lại với độ phân giải thấp hơn.' :
           n + ' tệp mới CHƯA TẢI LÊN. Bấm "Tải lên".') + ' <span class="muted">Tổng ' + dungLuong(t + co) + ' / ' + PACA_FILE_MB + ' MB</span></p>';
       } else if (ban) h += '<p class="cho">ĐANG XỬ LÝ, vui lòng chờ...</p>';
       return h + '<div class="tools"><button type="button" class="btn nho vien" data-gviec="chon"' + dis + '>' + (n || o.tep(ma).length ? '+ Chọn thêm tệp' : 'Chọn tệp PDF') + '</button>' +
-        '<button type="button" class="btn nho" data-gviec="gui"' + (ban || !n || qua ? ' disabled' : '') + (n ? '' : ' title="Chọn tệp mới để tải lên"') + '>' + (ban && n ? 'Đang tải lên...' : 'Tải lên') + '</button>' +
+        '<button type="button" class="btn nho" data-gviec="gui"' + (ban || !n || qua ? ' disabled' : '') + (n ? '' : ' title="Chọn tệp mới để tải lên"') + '>' + (doi[ma] ? 'Đang chờ...' : ban && n ? 'Đang tải lên...' : 'Tải lên') + '</button>' +
         '<input type="file" accept="application/pdf,.pdf" multiple hidden data-gtep></div></div>';
     }
     function khung(ma) {
@@ -269,15 +272,17 @@
         });
       }, Promise.resolve()).then(function () { return kq; });
     }
-    function guiGoi(ma, files, bytes, ph) {
+    function guiGoi(ma, files, bytes, ph, d) {
       if (bytes.length > maxB) throw new Error('Tổng dung lượng sau khi thêm tệp vượt quá ' + PACA_FILE_MB + ' MB. Bỏ bớt tệp hoặc quét lại với độ phân giải thấp hơn.');
       var ten = ph[0].ten;
       return sangB64(bytes).then(function (b64) {
+        conDot(d);
         return o.gui(ma, { tenFile: /\.pdf$/i.test(ten) ? ten : ten + '.pdf', base64: b64, thanhPhan: ph, goc: files.map(function (f) { return f.fileId; }).join(',') });
       });
     }
     /** Lỗi: nếu máy chủ trả danh sách tệp mới nhất thì cập nhật, bỏ khỏi danh sách chờ các tệp thực ra đã lên hệ thống. */
-    function loiTep(ma, e, dau) {
+    function loiTep(ma, e, dau, d) {
+      if (d !== dot) return false;
       delete dang[ma];
       if (e && e.files) {
         o.xong(ma, e.files);
@@ -291,54 +296,63 @@
 
     /** Tải lên các tệp mới, nối vào sau tệp đang có. Trả true nếu xong, false nếu lỗi (danh sách chờ được giữ lại). */
     function lam(ma) {
-      var l = ds(ma).slice(), files = o.tep(ma).slice();
-      if (!l.length) return Promise.resolve(true);
-      if (tong(ma) + tongCo(ma) > maxB) { o.msg(ma + ': tổng dung lượng (tính cả tệp đã tải lên) vượt quá ' + PACA_FILE_MB + ' MB, chưa tải lên.', 'err'); return Promise.resolve(false); }
+      var l = ds(ma).slice(), files = o.tep(ma).slice(), d = dot;
+      if (!l.length) { ve(ma); return Promise.resolve(true); }
+      if (tong(ma) + tongCo(ma) > maxB) { ve(ma); o.msg(ma + ': tổng dung lượng (tính cả tệp đã tải lên) vượt quá ' + PACA_FILE_MB + ' MB, chưa tải lên.', 'err'); return Promise.resolve(false); }
       dang[ma] = true; ve(ma);
       o.msg(ma + ': đang tải lên ' + l.length + ' tệp...', 'info');
       return Promise.all([thuVien()].concat(l.map(docTep))).then(function (b) {
         var L = b.shift();
         return Promise.all(b.map(function (x, i) { return chuanPdf(L, x, l[i].name); })).then(function (y) { return { L: L, b: y }; });
       }).then(function (kq) {
+        conDot(d);
         var L = kq.L, b = kq.b;
         var moi = l.map(function (f) { return { ten: f.name, trang: 0, kb: Math.max(1, Math.round(f.size / 1024)) }; });
         if (b.length === 1 && !files.length) { // một tệp: gửi nguyên bản, giữ nguyên chữ ký số
-          return demTrang(L, b[0]).then(function (n) { moi[0].trang = n; return guiGoi(ma, files, b[0], moi); });
+          return demTrang(L, b[0]).then(function (n) { moi[0].trang = n; return guiGoi(ma, files, b[0], moi, d); });
         }
         return nguonCo(L, ma, files).then(function (co) {
           return ghep(L, co.nguon.concat(b.map(function (x, i) { return { ten: l[i].name, bytes: x }; }))).then(function (r) {
             moi.forEach(function (x, i) { x.trang = r.trang[co.nguon.length + i]; });
-            return guiGoi(ma, files, r.bytes, co.phan.concat(moi));
+            return guiGoi(ma, files, r.bytes, co.phan.concat(moi), d);
           });
         });
       }).then(function (res) {
+        conDot(d);
         delete dang[ma]; delete cho[ma];
         o.xong(ma, res.files);
         o.msg(ma + ': đã tải lên ' + l.length + ' tệp. Tiêu chí hiện có ' + pacaSoTep(res.files) + ' tệp.', 'ok');
         return true;
-      }).catch(function (e) { return loiTep(ma, e, 'chưa tải lên được. '); });
+      }).catch(function (e) { return loiTep(ma, e, 'chưa tải lên được. ', d); });
     }
 
     /** Xóa riêng tệp thành phần j của tệp i. Phần duy nhất của tệp thì xóa cả tệp. id: mã tệp lúc bấm nút. */
     function lamXoa(ma, id, j) {
-      var files = o.tep(ma).slice(), i = files.map(function (f) { return f.fileId; }).indexOf(id), x = i >= 0 && phan(files[i])[j];
+      var files = o.tep(ma).slice(), i = files.map(function (f) { return f.fileId; }).indexOf(id), x = i >= 0 && phan(files[i])[j], d = dot;
       if (!x) { ve(ma); o.msg(ma + ': danh sách tệp vừa thay đổi, chưa xóa. Đề nghị kiểm tra rồi bấm lại.', 'warn'); return Promise.resolve(false); }
       dang[ma] = true; ve(ma);
       o.msg(ma + ': đang xóa "' + x.ten + '"...', 'info');
       return (phan(files[i]).length === 1 ? o.xoa(ma, id) : thuVien().then(function (L) {
         return nguonCo(L, ma, files, i, j).then(function (co) {
-          return ghep(L, co.nguon).then(function (r) { return guiGoi(ma, files, r.bytes, co.phan); });
+          return ghep(L, co.nguon).then(function (r) { return guiGoi(ma, files, r.bytes, co.phan, d); });
         });
       })).then(function (res) {
+        conDot(d);
         delete dang[ma];
         o.xong(ma, res.files);
         o.msg(ma + ': đã xóa "' + x.ten + '". Tiêu chí còn ' + pacaSoTep(res.files) + ' tệp.', 'ok');
         return true;
-      }).catch(function (e) { return loiTep(ma, e, 'chưa xóa được. '); });
+      }).catch(function (e) { return loiTep(ma, e, 'chưa xóa được. ', d); });
     }
     /** Xếp hàng để không tải lên đồng thời nhiều tiêu chí. */
-    function xep(fn) { var p = hang.then(fn); hang = p.catch(function () {}); return p; }
-    function gui(ma) { return xep(function () { return lam(ma); }); }
+    function xep(ma, fn) {
+      var d = dot;
+      if (Object.keys(dang).length || Object.keys(doi).length) { doi[ma] = true; ve(ma); }
+      var p = hang.then(function () { if (d !== dot) return false; delete doi[ma]; return fn(); });
+      hang = p.catch(function () {});
+      return p;
+    }
+    function gui(ma) { return xep(ma, function () { return lam(ma); }); }
 
     o.vung.addEventListener('change', function (e) {
       if (!e.target.matches('[data-gtep]')) return;
@@ -349,7 +363,7 @@
       var b = e.target.closest('[data-gviec]');
       if (!b) return;
       var k = b.closest('[data-ghep]'), ma = k.dataset.ghep, viec = b.dataset.gviec, i = Number(b.dataset.i), l = ds(ma);
-      if (dang[ma]) return;
+      if (dang[ma] || doi[ma]) return;
       if (viec === 'chon') { k.querySelector('[data-gtep]').click(); return; }
       if (viec === 'gui') { b.disabled = true; gui(ma); return; }
       if (viec === 'xoa') { // bấm 2 lần để xác nhận (không dùng hộp thoại trình duyệt)
@@ -360,7 +374,7 @@
         }
         var f = o.tep(ma)[i], j = Number(b.dataset.j);
         b.disabled = true;
-        if (f) xep(function () { return lamXoa(ma, f.fileId, j); });
+        if (f) xep(ma, function () { return lamXoa(ma, f.fileId, j); });
         return;
       }
       if (viec === 'bo') l.splice(i, 1);
@@ -372,7 +386,7 @@
     function dsMa() { return Object.keys(cho).filter(function (ma) { return cho[ma].length; }); }
     return {
       html: html, gui: gui, dsCho: dsMa,
-      xoaHet: function () { cho = {}; },
+      xoaHet: function () { dot++; cho = {}; dang = {}; doi = {}; hang = Promise.resolve(); },
       /** Tải lên mọi tiêu chí còn tệp chờ; trả {xong: [mã], loi: [mã]}. */
       guiTatCa: function () {
         var kq = { xong: [], loi: [] };

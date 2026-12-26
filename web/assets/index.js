@@ -20,13 +20,7 @@
 
   function api(action, payload) {
     var body = Object.assign({ action: action }, payload || {});
-    var p = DEMO ? window.PACA_DEMO_API(body) :
-      fetch(URL_API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' })
-        .then(function (r) { if (!r.ok) throw new Error('Lỗi kết nối máy chủ (' + r.status + ').'); return r.json(); });
-    return p.then(function (res) {
-      if (!res || !res.success) throw new Error((res && res.message) || 'Có lỗi xảy ra.');
-      return res;
-    });
+    return window.PACA_GOI(URL_API, body, DEMO ? window.PACA_DEMO_API : null);
   }
 
   /** Nhóm hiển thị: sở, ngành theo nhóm của danh mục; xã, phường chia Phường / Xã / Đặc khu, xếp theo tên. */
@@ -67,6 +61,7 @@
     var u = units.filter(function (x) { return x.ma === ma; })[0];
     if (!u) return;
     if (code === '000000') { location.href = 'nhap-lieu.html?xem=1&dv=' + encodeURIComponent(ma); return; }
+    if ($('#btnLogin').disabled) return; // bấm Enter nhiều lần
     $('#btnLogin').disabled = true;
     note('<div class="alert info">Đang đăng nhập...</div>');
     api('dangNhap', { maDonVi: ma, maTruyCap: code }).then(function (res) {
@@ -86,6 +81,7 @@
       renderSelect();
       if (!res.moNhap) note('<div class="alert warn">Hệ thống đang tạm khóa nhập liệu.</div>');
     }).catch(function (e) { note('<div class="alert err">' + esc(e.message) + '</div>'); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { $('#btnLogin').disabled = false; note(''); } }); // bấm nút Quay lại của trình duyệt
     $('#txtTim').addEventListener('input', renderSelect);
     $('#btnLogin').addEventListener('click', doLogin);
     $('#txtMa').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
@@ -93,7 +89,7 @@
 
   if (DEMO) {
     var s = document.createElement('script');
-    s.src = 'demo/demo-loader.js';
+    s.src = 'demo/demo-loader.js?v=luu5';
     s.onload = function () { window.PACA_DEMO_READY.then(start); };
     document.head.appendChild(s);
   } else {

@@ -81,3 +81,7 @@ table.dc tr.lech td{background:#fffbeb}
 .ghep ol li:last-child{border-bottom:0}
 .ghep .cho{color:var(--do);font-weight:700;font-size:13.5px;margin:4px 0 8px}
 .ghep .btn[hidden],.ghep input[hidden]{display:none}
+.o-bao{font-size:13.5px;margin-top:5px}
+.o-bao .do{color:var(--do)}.o-bao .vang{color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:7px;padding:6px 10px;margin-top:4px}
+.o-bao .nd{white-space:pre-wrap;word-break:break-word;color:var(--chu);background:#fff;border:1px dashed #cbd5e1;border-radius:6px;padding:5px 8px;margin:4px 0 6px;max-height:160px;overflow:auto}
+input.sai,textarea.sai,select.sai{border-color:#dc2626;outline-color:#fca5a5}

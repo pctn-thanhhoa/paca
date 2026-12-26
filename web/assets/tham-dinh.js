@@ -15,7 +15,8 @@
   function nl(s) { return esc(s).replace(/\n/g, '<br>'); }
   function fmtNum(v) {
     if (v === '' || v == null) return '';
-    var n = Number(v);
+    var n = pacaDocSo(v, true); // chữ đang gõ kiểu "1.500.000" cũng đọc đúng
+    if (typeof v === 'string' && isNaN(n)) n = Number(v);
     return isFinite(n) ? n.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : String(v);
   }
   function msg(text, kind) {
@@ -28,17 +29,9 @@
   function api(action, payload) {
     var body = Object.assign({ action: action }, payload || {});
     if (st.token && !body.token) body.token = st.token;
-    var p = DEMO ? window.PACA_DEMO_API(body) :
-      fetch(URL_API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' })
-        .then(function (r) { if (!r.ok) throw new Error('Lỗi kết nối máy chủ (' + r.status + ').'); return r.json(); });
-    return p.then(function (res) {
-      if (!res || !res.success) {
-        if (res && res.hetPhien) logout(true);
-        var e = new Error((res && res.message) || 'Có lỗi xảy ra.');
-        if (res && res.files) e.files = res.files;
-        throw e;
-      }
-      return res;
+    return window.PACA_GOI(URL_API, body, DEMO ? window.PACA_DEMO_API : null).catch(function (e) {
+      if (e.hetPhien && body.token && body.token === st.token) logout(true);
+      throw e;
     });
   }
 
@@ -46,6 +39,7 @@
   function doLogin() {
     var ten = $('#tdTen').value.trim(), ma = $('#tdMa').value.trim();
     if (!ten || !ma) { $('#loginNote').innerHTML = '<div class="alert warn">Nhập họ tên và mã rà soát.</div>'; return; }
+    if ($('#btnLogin').disabled) return; // bấm Enter nhiều lần
     $('#btnLogin').disabled = true;
     $('#loginNote').innerHTML = '<div class="alert info">Đang đăng nhập...</div>';
     api('tdDangNhap', { ten: ten, ma: ma }).then(function (res) {
@@ -133,7 +127,7 @@
     $('#dsBody').innerHTML = list.map(function (u) {
       var k = u.tk;
       return '<tr data-u="' + esc(u.ma) + '"><td>' + esc(u.ma) + '</td><td>' + esc(u.ten) + '<br><span class="muted">' + esc(u.nhom) + '</span></td><td>' + esc(u.theoDoi || '') + '</td><td>' + badgeTT(u.trangThai) +
-        (u.nopLuc ? '<br><span class="muted">' + esc(u.nopLuc) + '</span>' : '') + '</td><td class="so">' + k.daNhap + '/' + k.phaiNhap + '</td><td class="so">' +
+        (u.nopLuc ? '<br><span class="muted">' + esc(u.nopLuc) + '</span>' : '') + '</td><td class="so">' + k.daNhap + '/' + k.phaiNhap + (k.coTep ? '<br><span class="badge warn" title="Đã tải tệp minh chứng nhưng chưa ghi văn bản, số liệu">' + k.coTep + ' có tệp, chưa ghi</span>' : '') + '</td><td class="so">' +
         (k.cho ? '<span class="badge warn">' + k.cho + '</span>' : '0') + '</td><td class="so">' + k.daThamDinh + (k.khongDat ? ' <span class="badge err">' + k.khongDat + ' KĐ</span>' : '') +
         '</td><td class="so">' + (k.boSung ? '<span class="badge warn">' + k.boSung + '</span>' : '0') + '</td><td class="so">' + u.soFile + '</td><td class="so">' + u.soVuViec +
         '</td><td class="muted">' + esc(u.capNhatLuc || '') + '</td></tr>';
@@ -187,7 +181,7 @@
   function choTD(tc) { return isFilled(tc) && (!tc.thamDinh || tc.suaSauThamDinh); }
 
   function chips(tc) {
-    var c = isFilled(tc) ? '<span class="badge ok">Đã nhập</span>' : (tc.tuyChon ? '<span class="badge">Nếu có</span>' : '<span class="badge err">Chưa nhập</span>');
+    var c = isFilled(tc) ? '<span class="badge ok">Đã nhập</span>' : (tc.files || []).length ? '<span class="badge warn">Đã có tệp, chưa ghi văn bản</span>' : (tc.tuyChon ? '<span class="badge">Nếu có</span>' : '<span class="badge err">Chưa nhập</span>');
     if (tc.vaiTro === 'DAU_MOI') c += ' <span class="badge blue">Đầu mối</span>';
     if (tc.vaiTro === 'TINH') c += ' <span class="badge blue">Cấp tỉnh</span>';
     if ((tc.files || []).length) c += ' <span class="badge">' + pacaSoTep(tc.files) + ' tệp</span>';
@@ -472,13 +466,21 @@
     try { s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
     if (s && s.token) {
       st.token = s.token; st.ten = s.ten;
-      api('tdTongQuan', {}).then(showMain).catch(function () { st.token = ''; sessionStorage.removeItem(KEY); });
+      var vao = function () {
+        $('#loginNote').innerHTML = '<div class="alert info">Đang tải số liệu, vui lòng chờ...</div>';
+        api('tdTongQuan', {}).then(function (r) { $('#loginNote').innerHTML = ''; showMain(r); }).catch(function (e) {
+          if (e.hetPhien) return;
+          $('#loginNote').innerHTML = '<div class="alert err">Chưa tải được số liệu: ' + esc(e.message) + ' Phiên đăng nhập vẫn còn. <button type="button" class="btn nho" id="btnThuLai">Thử lại</button></div>';
+          $('#btnThuLai').onclick = vao;
+        });
+      };
+      vao();
     }
   }
 
   if (DEMO && !window.PACA_DEMO_API) {
     var sc = document.createElement('script');
-    sc.src = 'demo/demo-loader.js';
+    sc.src = 'demo/demo-loader.js?v=luu5';
     sc.onload = function () { window.PACA_DEMO_READY.then(start); };
     document.head.appendChild(sc);
   } else document.addEventListener('DOMContentLoaded', start);

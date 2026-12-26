@@ -14,8 +14,8 @@
   }
   function num(v) {
     if (typeof v === 'number') return isFinite(v) ? v.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '';
-    var n = Number(String(v).replace(/\./g, '').replace(',', '.')); // chuỗi kiểu Việt Nam: "1.234.567", "12,5"
-    if (v === '' || v == null || !isFinite(n)) return String(v == null ? '' : v);
+    var n = pacaDocSo(v, true); // chuỗi kiểu Việt Nam: "1.234.567", "12,5"
+    if (isNaN(n)) return String(v == null ? '' : v);
     return n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
   }
   function show(f, v) {
@@ -357,7 +357,7 @@
     var thuTu = []; // giữ các đơn vị của một người liền nhau
     d.list.forEach(function (u) { if (thuTu.indexOf(u.theoDoi) < 0) thuTu.push(u.theoDoi); });
     var ds = thuTu.reduce(function (a, n) { return a.concat(d.list.filter(function (u) { return u.theoDoi === n; })); }, []);
-    var chuaNhap = ds.filter(function (u) { return !u.tk.daNhap; }).length;
+    var chuaNhap = ds.filter(function (u) { return !u.tk.daNhap && !u.tk.coTep; }).length;
     trangMoi();
     doan([{ t: 'DANH SÁCH ĐƠN VỊ CHƯA GỬI ĐỦ SỐ LIỆU, TÀI LIỆU MINH CHỨNG' }], { b: true, giua: true, sz: 13 });
     doan([{ t: 'phục vụ đánh giá công tác phòng, chống tham nhũng,' }], { b: true, giua: true });
@@ -365,9 +365,9 @@
     doan([{ t: '(Theo dữ liệu trên hệ thống PACA lúc ' + d.luc + ')', i: true }], { giua: true, sz: 13, sau: 8 });
     if (d.phamVi) doan([{ t: 'Phạm vi: ' + d.phamVi + '.' }], { sau: 3 });
     doan([{ t: 'Số đơn vị cần đôn đốc: ' }, { t: ds.length + '/' + d.tongSo, b: true }, { t: ', trong đó ' + chuaNhap + ' đơn vị chưa nhập, ' + (ds.length - chuaNhap) + ' đơn vị đã nhập nhưng chưa đủ tiêu chí.' }], { sau: 3 });
-    doan([{ t: 'Cột Trạng thái ghi số tiêu chí đã nhập/số tiêu chí phải nhập.' }], { sau: 6 });
+    doan([{ t: 'Cột Trạng thái ghi số tiêu chí đã nhập/số tiêu chí phải nhập' + (ds.some(function (u) { return u.tk.coTep; }) ? '; số trong ngoặc là số tiêu chí đã tải tệp minh chứng nhưng chưa ghi văn bản, số liệu nên chưa tính là đã nhập.' : '.') }], { sau: 6 });
     dongBang(TIEU_DE, true);
-    ds.forEach(function (u, i) { dongBang([String(i + 1), u.ten, u.tk.daNhap + '/' + u.tk.phaiNhap, u.theoDoi || '']); });
+    ds.forEach(function (u, i) { dongBang([String(i + 1), u.ten, u.tk.daNhap + '/' + u.tk.phaiNhap + (u.tk.coTep ? ' (' + u.tk.coTep + ' có tệp)' : ''), u.theoDoi || '']); });
 
     return window.PACA_GHEP.thuVien().then(function (L) {
       return L.PDFDocument.create().then(function (doc) {
