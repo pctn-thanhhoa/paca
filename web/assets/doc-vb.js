@@ -267,7 +267,7 @@
    * Kết quả giữ theo tên và dung lượng tệp trong phiên trình duyệt, để không phải đọc lại sau khi tải lên, ghép tệp.
    */
   function tao(o) {
-    var tin = {}, cho = {}, hang = Promise.resolve(), KHO = 'paca_doc_vb'; // tin: {khóa: 'dang' | {dong, thieu} | {}}; cho: tệp vừa chọn, chưa tải lên
+    var tin = {}, cho = {}, hang = Promise.resolve(), KHO = 'paca_doc_vb'; // tin: {khóa: 'dang' | {dong} | {}}; cho: tệp vừa chọn, chưa tải lên
     try { tin = JSON.parse(sessionStorage.getItem(KHO) || '{}') || {}; } catch (e) { tin = {}; }
     function khoa(ma, ten, kb) { return o.dv() + '|' + ma + '|' + ten + '|' + kb; }
     function luu() {
@@ -276,7 +276,7 @@
       try { sessionStorage.setItem(KHO, JSON.stringify(x)); } catch (e) { /* bộ nhớ đầy: bỏ qua */ }
     }
     function ghi(k, p, ma) {
-      return p.then(function (v) { tin[k] = v ? { dong: v.dong, thieu: v.thieu } : {}; luu(); }, function () { tin[k] = { loi: 1 }; }).then(function () { o.ve(ma); });
+      return p.then(function (v) { tin[k] = v ? { dong: v.dong } : {}; luu(); }, function () { tin[k] = { loi: 1 }; }).then(function () { o.ve(ma); });
     }
     function ds(ma) {
       var co = [];
@@ -290,15 +290,14 @@
       if (t === 'dang') return '<div class="tt-tep muted">Đang đọc thông tin văn bản...</div>';
       if (t.loi) return '<div class="tt-tep muted">Chưa đọc được thông tin văn bản do lỗi kết nối hoặc lỗi tệp.</div>';
       if (!t.dong) return '<div class="tt-tep muted">Không đọc được thông tin văn bản (thường do bản quét dạng ảnh), đề nghị mở tệp để ghi.</div>';
-      return '<div class="tt-tep"><span class="nd">' + esc(t.dong) + '</span>' +
-        (t.thieu.length ? '<br><span class="do">Không đọc được: ' + esc(t.thieu.join(', ')) + '. Mở tệp để ghi bổ sung.</span>' : '') + '</div>';
+      return '<div class="tt-tep"><span class="nd">' + esc(t.dong) + '</span></div>';
     }
     /** Phần chung dưới danh sách tệp: nút đọc các tệp đã tải lên từ trước, lời nhắc đối chiếu. */
     function chan(ma) {
       var l = ds(ma), chua = l.some(function (x) { return x.da && (!tin[x.k] || tin[x.k].loi); }), dang = l.some(function (x) { return tin[x.k] === 'dang'; });
       var n = l.filter(function (x) { return tin[x.k] && tin[x.k].dong; }).length;
       if (!chua && !n) return '';
-      return '<div class="tt-chan" data-dma="' + esc(ma) + '">' + (n ? '<p class="muted">Thông tin dưới tên tệp do máy tự đọc ở trang đầu, có thể sai: đơn vị đối chiếu với văn bản, tự sao chép vào ô cần ghi và sửa lại cho đúng.</p>' : '') +
+      return '<div class="tt-chan" data-dma="' + esc(ma) + '">' + (n ? '<p class="muted">Thông tin dưới tên tệp do máy tự trích xuất: đơn vị đối chiếu với văn bản, tự sao chép vào ô cần ghi và sửa lại cho đúng.</p>' : '') +
         (chua ? '<button type="button" class="btn nho vien" data-dviec="doc"' + (dang ? ' disabled' : '') + '>' + (dang ? 'Đang đọc...' : 'Đọc số, ngày, trích yếu từ tệp đã tải lên') + '</button> ' : '') +
         (n ? '<button type="button" class="btn nho vien" data-dviec="chephet">Sao chép tất cả tiêu đề file tải lên (' + n + ')</button>' : '') + '</div>';
     }
