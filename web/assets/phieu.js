@@ -3,7 +3,7 @@
  * window.PACA_PHIEU.word(hs) | .pdf(hs) với hs = dữ liệu "hoSo" (donVi, tieuChi, vuViec, vuViecFields, nhom...).
  * Nội dung lấy một lần (model), dựng ra .docx (tự đóng gói, không dùng thư viện ngoài) hoặc HTML để in.
  * window.PACA_PHIEU.phuLuc02(d): Phụ lục 02 toàn tỉnh (.docx) - mỗi ô giữ được nhiều đường dẫn (Excel chỉ giữ 1).
- * window.PACA_PHIEU.chuaGui(d): danh sách đơn vị chưa gửi và người theo dõi, để đôn đốc (.docx, A4 dọc).
+ * window.PACA_PHIEU.chuaGui(d): danh sách đơn vị chưa nhập đủ tiêu chí, trạng thái và người theo dõi, để đôn đốc (.docx, A4 dọc).
  */
 (function () {
   'use strict';
@@ -300,24 +300,27 @@
   }
 
   /**
-   * Danh sách đơn vị chưa gửi, xếp theo người theo dõi.
-   * d = { list: [{ ten, theoDoi }], tongSo, phamVi, luc, nam }
+   * Danh sách đơn vị cần đôn đốc (chưa gửi hoặc chưa nhập đủ tiêu chí), xếp theo người theo dõi.
+   * d = { list: [{ ten, theoDoi, tk: { daNhap, phaiNhap } }], tongSo, phamVi, luc, nam }
    */
   function chuaGuiDocx(d) {
     var D = taoDocx(true), p = D.p, tc = D.tc, tr = D.tr, T = 28;
-    var W = [800, 5255, 3300];
+    var W = [800, 4055, 1600, 2900];
     var thuTu = []; // giữ các đơn vị của một người liền nhau
     d.list.forEach(function (u) { if (thuTu.indexOf(u.theoDoi) < 0) thuTu.push(u.theoDoi); });
     var ds = thuTu.reduce(function (a, n) { return a.concat(d.list.filter(function (u) { return u.theoDoi === n; })); }, []);
-    var body = p([{ t: 'DANH SÁCH ĐƠN VỊ CHƯA GỬI SỐ LIỆU, TÀI LIỆU MINH CHỨNG', b: true }], { jc: 'center' }) +
+    var body = p([{ t: 'DANH SÁCH ĐƠN VỊ CHƯA GỬI ĐỦ SỐ LIỆU, TÀI LIỆU MINH CHỨNG', b: true }], { jc: 'center' }) +
       p([{ t: 'phục vụ đánh giá công tác phòng, chống tham nhũng,', b: true }], { jc: 'center' }) +
       p([{ t: 'lãng phí, tiêu cực năm ' + d.nam, b: true }], { jc: 'center' }) +
       p([{ t: '(Theo dữ liệu trên hệ thống PACA lúc ' + d.luc + ')', i: true }], { jc: 'center', sz: 26, after: 160 });
     if (d.phamVi) body += p([{ t: 'Phạm vi: ' + d.phamVi + '.' }], { after: 60 });
-    body += p([{ t: 'Số đơn vị chưa gửi: ' }, { t: d.list.length + '/' + d.tongSo, b: true }, { t: '.' }], { after: 120 });
-    var rx = tr(['STT', 'Đơn vị chưa gửi', 'Chuyên viên theo dõi'].map(function (t, i) { return tc([[{ t: t }]], W[i], { jc: 'center', b: true, sz: T, shd: 'EEEEEE' }); }).join(''), { header: true });
+    var chuaNhap = d.list.filter(function (u) { return !u.tk.daNhap; }).length;
+    body += p([{ t: 'Số đơn vị cần đôn đốc: ' }, { t: d.list.length + '/' + d.tongSo, b: true }, { t: ', trong đó ' + chuaNhap + ' đơn vị chưa nhập, ' + (d.list.length - chuaNhap) + ' đơn vị đã nhập nhưng chưa đủ tiêu chí.' }], { after: 60 }) +
+      p([{ t: 'Cột Trạng thái ghi số tiêu chí đã nhập/số tiêu chí phải nhập.' }], { after: 120 });
+    var rx = tr(['STT', 'Đơn vị cần đôn đốc', 'Trạng thái', 'Chuyên viên theo dõi'].map(function (t, i) { return tc([[{ t: t }]], W[i], { jc: 'center', b: true, sz: T, shd: 'EEEEEE' }); }).join(''), { header: true });
     ds.forEach(function (u, i) {
-      rx += tr(tc([[{ t: String(i + 1) }]], W[0], { jc: 'center', sz: T }) + tc([[{ t: u.ten }]], W[1], { sz: T }) + tc([[{ t: u.theoDoi || '' }]], W[2], { sz: T }), { cantSplit: true });
+      rx += tr(tc([[{ t: String(i + 1) }]], W[0], { jc: 'center', sz: T }) + tc([[{ t: u.ten }]], W[1], { sz: T }) + tc([[{ t: u.tk.daNhap + '/' + u.tk.phaiNhap }]], W[2], { jc: 'center', sz: T }) +
+        tc([[{ t: u.theoDoi || '' }]], W[3], { sz: T }), { cantSplit: true });
     });
     return D.pack(body + D.tbl(W, rx, true) + p([]));
   }
@@ -373,7 +376,7 @@
   /** Phụ lục 02 toàn tỉnh (trang rà soát). ten: tên tệp không đuôi. */
   function phuLuc02(d, ten) { taiVe(phuLuc02Docx(d), ten || 'PACA_' + d.nam + '_PHU_LUC_02'); }
 
-  /** Danh sách đơn vị chưa gửi (trang rà soát). */
+  /** Danh sách đơn vị cần đôn đốc (trang rà soát). */
   function chuaGui(d, ten) { taiVe(chuaGuiDocx(d), ten); }
 
   function pdf(hs) {
