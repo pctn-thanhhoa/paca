@@ -70,7 +70,7 @@
   }
 
   /**
-   * Ghép theo đúng thứ tự. ds: [{ten, bytes, bo}]; bo (nếu có) = [từ, đến) là các trang bỏ đi. Trả {bytes, soTrang, trang: [số trang lấy từ mỗi tệp]}.
+   * Ghép theo đúng thứ tự. ds: [{ten, bytes, bo, giu}]; bo (nếu có) = [từ, đến) là các trang bỏ đi; giu (nếu có) = các trang giữ lại. Trả {bytes, soTrang, trang: [số trang lấy từ mỗi tệp]}.
    * Tệp nào lỗi thì dừng và nêu tên tệp, không tự bỏ qua.
    */
   function ghep(L, ds) {
@@ -82,7 +82,7 @@
             var n = doc.getPageCount();
             if (!n) throw new Error('không có trang');
             giuHinhChuKy(L, doc);
-            var lay = doc.getPageIndices().filter(function (i) { return !d.bo || i < d.bo[0] || i >= d.bo[1]; });
+            var lay = doc.getPageIndices().filter(function (i) { return d.giu ? d.giu.indexOf(i) >= 0 : !d.bo || i < d.bo[0] || i >= d.bo[1]; });
             return ra.copyPages(doc, lay).then(function (trang) {
               trang.forEach(function (t) { ra.addPage(t); });
               tong += lay.length; moi.push(lay.length);
@@ -110,8 +110,8 @@
   function phan(f) {
     return (f.thanhPhan || []).length ? f.thanhPhan : [{ ten: f.tenGoc || f.ten, trang: 0, kb: Number(f.kb) || 0, cu: 1 }];
   }
-  /** Danh sách tệp đã tải lên (HTML). nut(i, j, x): HTML nút xóa của phần j thuộc tệp i; bỏ trống khi chỉ xem. */
-  function danhSach(files, nut) {
+  /** Danh sách tệp đã tải lên (HTML). nut(i, j, x): HTML nút xóa của phần j thuộc tệp i; bỏ trống khi chỉ xem. duoi(x): HTML dưới tên tệp. */
+  function danhSach(files, nut, duoi) {
     files = files || [];
     if (!files.length) return '<ul><li class="muted">Chưa có tệp.</li></ul>';
     var stt = 0, trang = 0, du = true;
@@ -121,7 +121,7 @@
         var ten = stt + '. ' + esc(x.ten);
         return '<li><span><b class="da">✓</b> ' + (f.url && f.url !== '#' ? '<a href="' + esc(f.url) + '" target="_blank" rel="noopener" title="Mở tệp trên Google Drive">' + ten + '</a>' : ten) +
           ' <span class="muted">(' + (x.trang ? x.trang + ' trang, ' : '') + dungLuong(x.kb * 1024) + ')</span>' + (nut ? ' <span class="badge ok">Đã tải lên</span>' : '') +
-          (nut && x.cu ? '<br><span class="muted">Tệp tải lên trước đây, có thể gồm nhiều tài liệu đã ghép; chỉ xóa được cả tệp.</span>' : '') + '</span>' + (nut ? nut(i, j, x) : '') + '</li>';
+          (nut && x.cu ? '<br><span class="muted">Tệp tải lên trước đây, có thể gồm nhiều tài liệu đã ghép; chỉ xóa được cả tệp.</span>' : '') + (duoi ? duoi(x) : '') + '</span>' + (nut ? nut(i, j, x) : '') + '</li>';
       }).join('');
     }).join('');
     return '<ul>' + li + '</ul><p class="muted luu">Đã tải lên <b>' + stt + ' tệp</b>' + (du ? ', ' + trang + ' trang' : '') + '. Lưu trên hệ thống: ' +
@@ -187,6 +187,7 @@
    * Tạo bộ chọn tệp cho một vùng của trang.
    * o.vung: phần tử chứa các tiêu chí; o.msg(chữ, loại); o.tep(ma): các tệp đang có trên hệ thống;
    * o.lay(ma, fileId): lấy nội dung tệp, trả Promise({base64}); o.gui(ma, goiTin): tải lên, trả Promise({files});
+   * không bắt buộc: o.dong(ma, tên, kb): HTML dưới tên một tệp; o.duoi(ma): HTML dưới danh sách tệp; o.chon(ma, files) (không bắt buộc): danh sách tệp chờ vừa thay đổi;
    * o.xoa(ma, fileId): xóa cả tệp, trả Promise({files}); o.xong(ma, files): cập nhật danh sách tệp và vẽ lại.
    */
   function tao(o) {
@@ -209,10 +210,10 @@
       };
       var h = '<div class="ghep" data-ghep="' + esc(ma) + '">' + danhSach(o.tep(ma), function (i, j, x) {
         return '<button type="button" class="btn nho vien" data-gviec="xoa" data-i="' + i + '" data-j="' + j + '" aria-label="Xóa tệp ' + esc(x.ten) + '"' + dis + '>Xóa</button>';
-      });
+      }, function (x) { return o.dong ? o.dong(ma, x.ten, x.kb) : ''; }) + (o.duoi ? o.duoi(ma) : '');
       if (n) {
         h += '<ol>' + l.map(function (f, i) {
-          return '<li><span>' + (i + 1) + '. ' + esc(f.name) + ' <span class="muted">(' + dungLuong(f.size) + ')</span></span>' +
+          return '<li><span>' + (i + 1) + '. ' + esc(f.name) + ' <span class="muted">(' + dungLuong(f.size) + ')</span>' + (o.dong ? o.dong(ma, f.name.trim().slice(0, 150), Math.max(1, Math.round(f.size / 1024))) : '') + '</span>' +
             (n > 1 ? nut('len', i, '▲', 'Đưa lên trước', i === 0) + nut('xuong', i, '▼', 'Đưa xuống sau', i === n - 1) : '') + nut('bo', i, 'Bỏ', 'Bỏ tệp này', false) + '</li>';
         }).join('') + '</ol><p class="cho">' + (doi[ma] ? 'ĐANG CHỜ tải xong tệp của tiêu chí khác, sẽ tự tải lên ' + n + ' tệp này...' :
           ban ? 'ĐANG TẢI LÊN ' + n + ' tệp, vui lòng chờ...' :
@@ -243,6 +244,7 @@
         else l.push(f);
       });
       if (!l.length) delete cho[ma];
+      if (o.chon) o.chon(ma, l);
       ve(ma);
       if (loi.length) o.msg('Không nhận: ' + loi.join('; ') + '.' + (l.length ? ' Còn ' + l.length + ' tệp mới chưa tải lên.' : ''), 'warn');
       else if (tong(ma) + tongCo(ma) > maxB) o.msg(ma + ': tổng dung lượng (tính cả tệp đã tải lên) vượt quá ' + PACA_FILE_MB + ' MB. Bỏ bớt tệp hoặc quét lại với độ phân giải thấp hơn.', 'err');
@@ -380,12 +382,13 @@
       if (viec === 'bo') l.splice(i, 1);
       else { var j = viec === 'len' ? i - 1 : i + 1; if (j < 0 || j >= l.length) return; l.splice(j, 0, l.splice(i, 1)[0]); }
       if (!l.length) delete cho[ma];
+      if (o.chon) o.chon(ma, l);
       ve(ma);
     });
 
     function dsMa() { return Object.keys(cho).filter(function (ma) { return cho[ma].length; }); }
     return {
-      html: html, gui: gui, dsCho: dsMa,
+      html: html, ve: ve, gui: gui, dsCho: dsMa,
       xoaHet: function () { dot++; cho = {}; dang = {}; doi = {}; hang = Promise.resolve(); },
       /** Tải lên mọi tiêu chí còn tệp chờ; trả {xong: [mã], loi: [mã]}. */
       guiTatCa: function () {
@@ -397,6 +400,6 @@
     };
   }
 
-  if (typeof window !== 'undefined') window.PACA_GHEP = { tao: tao, danhSach: danhSach, thuVien: thuVien };
+  if (typeof window !== 'undefined') window.PACA_GHEP = { tao: tao, danhSach: danhSach, thuVien: thuVien, ghep: ghep, phan: phan, giaiB64: giaiB64 };
   if (typeof module !== 'undefined') module.exports = { ghep: ghep, tao: tao, danhSach: danhSach };
 })();

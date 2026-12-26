@@ -275,6 +275,7 @@
   /** Bộ chọn, tải lên, bổ sung, xóa tệp minh chứng (ghep-tep.js). */
   var ghepTep = window.PACA_GHEP.tao({
     vung: $('#criteria'), msg: msg,
+    duoi: function (ma) { return docVb ? docVb.chan(ma) : ''; }, dong: function (ma, ten, kb) { return docVb ? docVb.dong(ma, ten, kb) : ''; }, chon: function (ma, l) { if (docVb) docVb.chon(ma, l); },
     tep: function (ma) { return st.hs && tcByMa(ma).files || []; },
     lay: function (ma, id) { return api('layTep', { ma: ma, fileId: id }); },
     gui: function (ma, goi) {
@@ -282,6 +283,14 @@
     },
     xoa: function (ma, id) { return api('xoaFile', { fileId: id }); },
     xong: function (ma, files) { if (!st.hs) return; var tc = tcByMa(ma); tc.files = files; refreshFiles(tc); }
+  });
+
+  /** Thông tin văn bản dưới tên từng tệp: máy đọc trang đầu của tệp, đơn vị tự chép, tự sửa (doc-vb.js). */
+  var docVb = window.PACA_DOC_VB && window.PACA_DOC_VB.tao({
+    vung: $('#criteria'), dv: function () { return st.hs ? st.hs.donVi.ma : ''; },
+    tep: function (ma) { return st.hs && tcByMa(ma).files || []; },
+    lay: function (ma, id) { return api('layTep', { ma: ma, fileId: id }); },
+    ve: function (ma) { if (st.hs) ghepTep.ve(ma); }
   });
 
   /** Tải tệp xong thì lưu luôn phần chữ đã nhập (đơn vị hay tưởng tải tệp là đã lưu tất cả). */
