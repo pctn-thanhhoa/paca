@@ -319,45 +319,54 @@
         return { ten: ten, k: k };
       });
     }
-    /** Đọc các tệp đã có trên hệ thống (lấy tệp về trình duyệt, lần lượt từng tệp). */
-    function docCu(ma) {
-      var dv = o.dv();
-      o.tep(ma).forEach(function (f) {
+    // ---- Tệp đã có trên hệ thống: mở tiêu chí thì tự đọc, có giới hạn để không dồn tải lên máy chủ ----
+    // Mỗi máy chỉ lấy 01 tệp một lúc, nghỉ NGHI giữa hai tệp, gặp lỗi thì nghỉ NGHI_LOI. Đến lượt mới chọn tiêu chí, và chỉ chọn trong các tiêu chí
+    // đang mở, đang hiện trên màn hình; mở tất cả rồi cuộn qua thì tiêu chí đã qua không được lấy tệp.
+    var NGHI = 1500, NGHI_LOI = 15000, hien = {}, hen = {}, ban = false;
+    /** Tệp chưa đọc đầu tiên của tiêu chí: {f, can: [{k, tu}]}; không còn thì null. */
+    function tepChuaDoc(ma) {
+      var kq = null;
+      o.tep(ma).some(function (f) {
         var tu = 0, can = [];
-        window.PACA_GHEP.phan(f).forEach(function (x) {
-          var k = khoa(ma, x.ten, x.kb);
-          if (!tin[k] || tin[k].loi) { tin[k] = 'dang'; can.push({ k: k, tu: tu }); }
-          tu += x.trang;
-        });
-        if (!can.length) return;
-        hang = hang.then(function () {
-          if (o.dv() !== dv) throw new Error('đã đăng xuất hoặc đổi đơn vị');
-          return o.lay(ma, f.fileId);
-        }).then(function (r) { return window.PACA_GHEP.giaiB64(r.base64); }).then(function (b) {
-          return doc(b, can);
-        }).then(function (r) {
-          return Promise.all(can.map(function (c, i) { return ghi(c.k, Promise.resolve(r[i]), ma); }));
-        }).catch(function () { can.forEach(function (c) { if (tin[c.k] === 'dang') tin[c.k] = { loi: 1 }; }); o.ve(ma); });
+        window.PACA_GHEP.phan(f).forEach(function (x) { var k = khoa(ma, x.ten, x.kb); if (!tin[k]) can.push({ k: k, tu: tu }); tu += x.trang; });
+        if (can.length) kq = { f: f, can: can };
+        return !!kq;
       });
-      o.ve(ma);
+      return kq;
     }
-    // Mở tiêu chí thì tự đọc các tệp chưa đọc. Mở hàng loạt: tiêu chí nào dừng lại trên màn hình mới đọc, để không dồn tải lên máy chủ.
-    var hen = {}, mat = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(function (ds_) {
-      ds_.forEach(function (x) {
+    function docTiep() {
+      if (ban || !o.canDoc()) return;
+      var ma = Object.keys(hien).filter(function (m) { return hien[m].isConnected && hien[m].open && tepChuaDoc(m); })
+        .sort(function (a, b) { return hien[a].getBoundingClientRect().top - hien[b].getBoundingClientRect().top; })[0];
+      if (!ma) return;
+      var x = tepChuaDoc(ma), loi = false;
+      ban = true;
+      x.can.forEach(function (c) { tin[c.k] = 'dang'; });
+      o.ve(ma);
+      o.lay(ma, x.f.fileId).then(function (r) { return doc(window.PACA_GHEP.giaiB64(r.base64), x.can); }).then(function (r) {
+        x.can.forEach(function (c, i) { tin[c.k] = r[i] ? { dong: r[i].dong } : {}; });
+        luu();
+      }).catch(function () { loi = true; x.can.forEach(function (c) { tin[c.k] = { loi: 1 }; }); }).then(function () {
+        o.ve(ma);
+        setTimeout(function () { ban = false; docTiep(); }, loi ? NGHI_LOI : NGHI);
+      });
+    }
+    function vao(ma, d) { hien[ma] = d; docTiep(); }
+    var mat = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(function (l) {
+      l.forEach(function (x) {
         var d = x.target, ma = d.dataset.tc;
-        clearTimeout(hen[ma]);
-        if (x.isIntersecting) hen[ma] = setTimeout(function () { mat.unobserve(d); if (d.open && d.isConnected) docNeuCan(ma); }, 500);
+        if (x.isIntersecting) { clearTimeout(hen[ma]); hen[ma] = setTimeout(function () { vao(ma, d); }, 500); } // dừng lại nửa giây mới tính là đang xem
+        else if (!hien[ma] || hien[ma] === d) { clearTimeout(hen[ma]); delete hien[ma]; }
       });
     });
-    function docNeuCan(ma) {
-      if (o.canDoc() && ds(ma).some(function (x) { return x.da && (!tin[x.k] || tin[x.k].loi); })) docCu(ma);
-    }
     o.vung.addEventListener('toggle', function (e) {
       var d = e.target, ma = d.dataset.tc;
       if (!ma) return;
-      if (!mat) { if (d.open) docNeuCan(ma); return; }
-      mat.unobserve(d); clearTimeout(hen[ma]);
-      if (d.open) mat.observe(d);
+      if (mat) mat.unobserve(d);
+      clearTimeout(hen[ma]); delete hien[ma];
+      if (!d.open) return;
+      ds(ma).forEach(function (x) { if (x.da && tin[x.k] && tin[x.k].loi) delete tin[x.k]; }); // mở lại tiêu chí: đọc lại tệp bị lỗi
+      if (mat) mat.observe(d); else vao(ma, d);
     }, true);
     o.vung.addEventListener('click', function (e) {
       var b = e.target.closest('[data-dviec]');
