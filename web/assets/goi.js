@@ -1,6 +1,7 @@
 /* PACA 2026 - Gọi máy chủ (Apps Script), dùng chung cho trang chính, trang nhập liệu và trang rà soát.
  * Có giới hạn thời gian chờ; máy chủ bận hoặc trả trang báo lỗi của Google thì tự gửi lại (tối đa 2 lần) với thao tác gửi lại không sinh
- * dữ liệu trùng. Lỗi trả về là Error có thêm: hetPhien, files (máy chủ gửi kèm), ban (hệ thống bận), mang (không kết nối được), quaHan.
+ * dữ liệu trùng. Lỗi trả về là Error có thêm: hetPhien, files (máy chủ gửi kèm), ban (hệ thống bận), mang (không kết nối được), quaHan,
+ * dung (nơi gọi đã hủy lượt này).
  */
 (function (goc) {
   'use strict';
@@ -28,13 +29,16 @@
       });
   }
 
-  function motLan(url, body, gia) {
+  function loiDung() { return loi('đã thay bằng lượt gửi mới.', { dung: true }); }
+
+  function motLan(url, body, gia, huy) {
     var hen, dung = typeof AbortController === 'function' ? new AbortController() : null, ms = hanCho(body);
     var het = new Promise(function (_, ko) {
       hen = setTimeout(function () {
         ko(loi('máy chủ chưa trả lời sau ' + Math.round(ms / PHUT) + ' phút, đã ngừng chờ. Đề nghị thử lại.', { quaHan: true }));
         if (dung) dung.abort();
       }, ms);
+      if (huy) huy.dung = function () { huy.da = true; ko(loiDung()); if (dung) dung.abort(); };
     });
     return Promise.race([gia ? gia(body) : quaMang(url, body, dung), het]).then(function (res) {
       clearTimeout(hen);
@@ -43,10 +47,14 @@
     }, function (e) { clearTimeout(hen); throw e; });
   }
 
-  /** gia: hàm giả lập API ở chế độ thử nghiệm (không có thì gọi máy chủ thật). */
-  function goi(url, body, gia) {
+  /**
+   * gia: hàm giả lập API ở chế độ thử nghiệm (không có thì gọi máy chủ thật).
+   * huy (không bắt buộc): đối tượng rỗng; gọi huy.dung() để bỏ lượt này, kể cả các lần tự gửi lại.
+   */
+  function goi(url, body, gia, huy) {
     function thu(lan) {
-      return motLan(url, body, gia).catch(function (e) {
+      if (huy && huy.da) return Promise.reject(loiDung());
+      return motLan(url, body, gia, huy).catch(function (e) {
         var coMang = typeof navigator === 'undefined' || navigator.onLine !== false;
         var lap = e.ban || (LAP_DUOC.test(body.action) && (e.tam || (e.mang && coMang)));
         if (!lap || lan >= 2) throw e;

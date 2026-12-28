@@ -191,7 +191,7 @@
    * o.xoa(ma, fileId): xóa cả tệp, trả Promise({files}); o.xong(ma, files): cập nhật danh sách tệp và vẽ lại.
    */
   function tao(o) {
-    var cho = {}, dang = {}, doi = {}, hang = Promise.resolve();
+    var cho = {}, dang = {}, doi = {}, loiGan = {}, hang = Promise.resolve(); // loiGan: {mã: câu báo lỗi của lần tải gần nhất}
     var dot = 0; // tăng khi đăng xuất, đổi đơn vị: việc đang chạy của đợt trước dừng lại, không gửi tiếp, không cập nhật màn hình
     function conDot(d) { if (d !== dot) throw Object.assign(new Error('đã dừng'), { dung: true }); }
     var maxB = PACA_FILE_MB * 1048576;
@@ -292,7 +292,8 @@
         if (!cho[ma].length) delete cho[ma];
       }
       ve(ma);
-      o.msg(ma + ': ' + dau + (e && e.message || 'Có lỗi xảy ra.'), 'err');
+      loiGan[ma] = e && e.message || 'Có lỗi xảy ra.';
+      o.msg(ma + ': ' + dau + loiGan[ma], 'err');
       return false;
     }
 
@@ -300,7 +301,7 @@
     function lam(ma) {
       var l = ds(ma).slice(), files = o.tep(ma).slice(), d = dot;
       if (!l.length) { ve(ma); return Promise.resolve(true); }
-      if (tong(ma) + tongCo(ma) > maxB) { ve(ma); o.msg(ma + ': tổng dung lượng (tính cả tệp đã tải lên) vượt quá ' + PACA_FILE_MB + ' MB, chưa tải lên.', 'err'); return Promise.resolve(false); }
+      if (tong(ma) + tongCo(ma) > maxB) { ve(ma); loiGan[ma] = 'Tổng dung lượng (tính cả tệp đã tải lên) vượt quá ' + PACA_FILE_MB + ' MB.'; o.msg(ma + ': tổng dung lượng (tính cả tệp đã tải lên) vượt quá ' + PACA_FILE_MB + ' MB, chưa tải lên.', 'err'); return Promise.resolve(false); }
       dang[ma] = true; ve(ma);
       o.msg(ma + ': đang tải lên ' + l.length + ' tệp...', 'info');
       return Promise.all([thuVien()].concat(l.map(docTep))).then(function (b) {
@@ -323,7 +324,7 @@
         conDot(d);
         delete dang[ma]; delete cho[ma];
         o.xong(ma, res.files);
-        o.msg(ma + ': đã tải lên ' + l.length + ' tệp. Tiêu chí hiện có ' + pacaSoTep(res.files) + ' tệp.', 'ok');
+        o.msg(ma + ': đã tải lên và lưu thành công trên hệ thống ' + l.length + ' tệp. Tiêu chí hiện có ' + pacaSoTep(res.files) + ' tệp.', 'ok');
         return true;
       }).catch(function (e) { return loiTep(ma, e, 'chưa tải lên được. ', d); });
     }
@@ -390,11 +391,15 @@
     return {
       html: html, ve: ve, gui: gui, dsCho: dsMa,
       xoaHet: function () { dot++; cho = {}; dang = {}; doi = {}; hang = Promise.resolve(); },
-      /** Tải lên mọi tiêu chí còn tệp chờ; trả {xong: [mã], loi: [mã]}. */
-      guiTatCa: function () {
-        var kq = { xong: [], loi: [] };
+      /** Tải lên mọi tiêu chí còn tệp chờ; trả {xong: [mã], loi: [mã], chu: {mã: câu báo lỗi}}. con() trả false (đã đăng xuất, đổi đơn vị) thì không tải tiếp. */
+      guiTatCa: function (con) {
+        var kq = { xong: [], loi: [], chu: {} };
         return dsMa().reduce(function (p, ma) {
-          return p.then(function () { return gui(ma); }).then(function (ok) { (ok ? kq.xong : kq.loi).push(ma); });
+          return p.then(function () {
+            if (con && !con()) return;
+            delete loiGan[ma];
+            return gui(ma).catch(function () { return false; }).then(function (ok) { if (ok) kq.xong.push(ma); else { kq.loi.push(ma); kq.chu[ma] = loiGan[ma] || ''; } });
+          });
         }, Promise.resolve()).then(function () { return kq; });
       }
     };
