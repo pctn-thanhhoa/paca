@@ -123,7 +123,7 @@ var PACA_HD_DON_VI = {
     luuYDo: 'Được sử dụng danh sách, kế hoạch của kỳ kê khai năm 2025, kể cả văn bản ban hành trước ngày 15/12/2025. Đơn vị đã phê duyệt danh sách năm 2026 đến hết ngày 14/12/2026 thì được nộp danh sách năm 2026.',
     luuY: 'Cần đủ bộ minh chứng: kế hoạch kê khai, quyết định phê duyệt danh sách, thông báo, biên bản niêm yết.',
     qd: 'Đơn vị lập danh sách người có nghĩa vụ kê khai tài sản, thu nhập.',
-    tl: ['Quyết định hoặc văn bản phê duyệt danh sách người có nghĩa vụ kê khai tài sản, thu nhập năm 2026', 'Kế hoạch hoặc công văn triển khai kê khai'] },
+    tl: ['Quyết định hoặc văn bản phê duyệt danh sách người có nghĩa vụ kê khai tài sản, thu nhập', 'Kế hoạch hoặc công văn triển khai kê khai'] },
   'B.1.9.2': {
     qd: 'Đơn vị hoàn thành kê khai, công khai bản kê khai tài sản, thu nhập đúng quy định.',
     tl: ['Báo cáo kết quả kê khai, công khai bản kê khai tài sản, thu nhập', 'Biên bản niêm yết hoặc biên bản công bố công khai tại cuộc họp'],

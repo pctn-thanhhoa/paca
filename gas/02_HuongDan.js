@@ -241,14 +241,14 @@ var PACA_HUONG_DAN = {
  "B.1.9.1": {
   "yeuCau": "Liệt kê danh sách sở, xã đã lập và phải lập danh sách người có nghĩa vụ kê khai TSTN.",
   "doiTuong": "Các cơ quan, đơn vị và UBND xã, phường có người thuộc diện kê khai TSTN.",
-  "canCu": "Mục II.3.5 Kế hoạch 47/KH-UBND; Nghị định 130/2020/NĐ-CP.",
+  "canCu": "Mục II.3.5 Kế hoạch 47/KH-UBND; Luật Phòng, chống tham nhũng; Nghị định 130/2020/NĐ-CP.",
   "taiLieu": "Văn bản triển khai kê khai TSTN năm 2026 và danh sách người có nghĩa vụ kê khai thuộc đơn vị.",
   "huongDan": ""
  },
  "B.1.9.2": {
   "yeuCau": "Liệt kê danh sách sở, xã hoàn thành kê khai, công khai bản kê khai TSTN đúng quy định.",
   "doiTuong": "Các cơ quan, đơn vị và UBND xã, phường có người thuộc diện kê khai TSTN.",
-  "canCu": "Mục II.3.5 Kế hoạch 47/KH-UBND; Nghị định 130/2020/NĐ-CP.",
+  "canCu": "Mục II.3.5 Kế hoạch 47/KH-UBND; Luật Phòng, chống tham nhũng; Nghị định 130/2020/NĐ-CP.",
   "taiLieu": "Văn bản triển khai kê khai, công khai TSTN và báo cáo kết quả kê khai, công khai theo quy định hoặc biên bản công khai để làm tài liệu minh chứng",
   "huongDan": ""
  },
