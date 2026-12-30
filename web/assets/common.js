@@ -1072,12 +1072,12 @@
   }
   if (MAU) {
     // bảng tiêu chí, hướng dẫn (các tệp gas/ do demo-loader nạp) rồi tới dữ liệu mẫu
-    napTep('demo/demo-loader.js?v=luu12').then(function () { return window.PACA_DEMO_READY; })
-      .then(function () { return napTep('mau/mau-du-lieu.js?v=luu6'); })
+    napTep('demo/demo-loader.js?v=luu13').then(function () { return window.PACA_DEMO_READY; })
+      .then(function () { return napTep('mau/mau-du-lieu.js?v=luu7'); })
       .then(start, function (e) { $('#loginNote').innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
   } else if (DEMO && !window.PACA_DEMO_API) {
     var s = document.createElement('script');
-    s.src = 'demo/demo-loader.js?v=luu12';
+    s.src = 'demo/demo-loader.js?v=luu13';
     s.onload = function () { window.PACA_DEMO_READY.then(start); };
     document.head.appendChild(s);
   } else {

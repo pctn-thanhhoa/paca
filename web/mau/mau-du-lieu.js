@@ -192,9 +192,9 @@
         vanBan: 'Quyết định số 37/QĐ-UBND ngày 12/01/2026 của Chủ tịch UBND xã Hậu Lộc phê duyệt danh sách người có nghĩa vụ kê khai tài sản, thu nhập năm 2025\n' +
           'Kế hoạch số 145/KH-UBND ngày 22/12/2025 của UBND xã Hậu Lộc triển khai thực hiện công tác kê khai và công khai các bản kê khai tài sản, thu nhập năm 2025\n' +
           'Công văn số 1473/UBND-VP ngày 22/12/2025 của UBND xã Hậu Lộc về việc hướng dẫn, thu và nộp bản kê khai tài sản, thu nhập năm 2025',
-        ghiChu: 'Ví dụ sử dụng văn bản của kỳ kê khai năm 2025. Nộp đủ hai loại: văn bản phê duyệt danh sách người có nghĩa vụ kê khai và kế hoạch hoặc công văn triển khai. ' +
+        ghiChu: 'Ví dụ sử dụng văn bản của kỳ kê khai năm 2025. Nộp đủ bộ: kế hoạch kê khai, quyết định phê duyệt danh sách, thông báo, biên bản niêm yết. ' +
           'Trong tệp mẫu: Công văn số 1473 ở trang 5, Kế hoạch số 145 ở trang 10, Quyết định số 37 ở trang 14; bốn trang đầu là công văn hướng dẫn kê khai năm 2026 xã nộp kèm. ' +
-          'Tệp mẫu chưa có danh sách kèm theo Quyết định; xã tải kèm danh sách của mình.'
+          'Tệp mẫu chưa có danh sách kèm theo Quyết định, thông báo, biên bản niêm yết; xã phải tải đủ các tài liệu này.'
       },
       'B.1.9.2': {
         vanBan: 'Báo cáo số 03/BC-UBND ngày 06/01/2026 của UBND xã Hoằng Sơn về kết quả triển khai thực hiện công tác kê khai tài sản, thu nhập năm 2025',
