@@ -156,7 +156,7 @@
       'B.1.2.3': {
         vuPhatHien: 0, vuDaXuLy: 0,
         ghiChu: 'Qua rà soát không phát hiện vụ việc xung đột lợi ích (kết quả rà soát nêu tại báo cáo ở tiêu chí B.1.2.2) nên ghi 0 ở cả hai ô, không phải tải tệp minh chứng. ' +
-          'Có vụ việc thì ghi số vụ phát hiện, số vụ đã xử lý xong, tóm tắt từng vụ (không ghi họ tên) và tải văn bản xử lý.'
+          'Có vụ việc thì ghi số vụ phát hiện, số vụ đã xử lý xong, tóm tắt từng vụ (không ghi họ tên) và tải văn bản xử lý. Ví dụ giả định khi có vụ việc: phát hiện 1, đã xử lý 1; Quyết định số 123/QĐ-UBND ngày 10/5/2026 của UBND xã ABC về việc thay đổi công chức được giao thẩm định hồ sơ do có xung đột lợi ích.'
       },
       'B.1.3.1': {
         vanBan: 'Kế hoạch số 113/KH-UBND ngày 10/4/2026 của UBND xã Đồng Tiến tự kiểm tra nội bộ việc chấp hành các quy định của pháp luật về phòng, chống tham nhũng, lãng phí, tiêu cực năm 2026',
@@ -213,35 +213,35 @@
         ktTong: 2, ktPhatHien: 0, gsTong: 0, gsPhatHien: 0,
         vanBan: 'Báo cáo số 1368/BC-UBND ngày 09/12/2026 của UBND phường Hải Lĩnh về kiểm tra nội bộ về triển khai các biện pháp phòng, chống tham nhũng năm 2026',
         ghiChu: 'Theo mục III.1 của báo cáo: 02 cuộc kiểm tra nội bộ, chưa phát hiện hành vi tham nhũng; báo cáo không nêu cuộc giám sát nên ghi 0. Xã ghi thêm từng cuộc ở ô văn bản, mỗi cuộc một dòng (tên cuộc, đối tượng, số, ngày quyết định và kết luận hoặc thông báo kết quả), và tải các văn bản đó. ' +
-          'Chỉ tính cuộc đã kết thúc trong kỳ. Cuộc có phát hiện thì ghi số cuộc ở ô phát hiện và ghi mỗi vụ việc một dòng ở Sổ vụ việc cuối trang. Không có cuộc nào thì ghi 0 và giải trình.'
+          'Chỉ tính cuộc đã kết thúc trong kỳ. Cuộc có phát hiện thì ghi số cuộc ở ô phát hiện và ghi mỗi vụ việc một dòng ở Sổ vụ việc cuối trang. Không có cuộc nào thì ghi 0 và giải trình. Ví dụ giả định cách ghi một cuộc: Kiểm tra việc thực hiện quy chế chi tiêu nội bộ tại Trường Tiểu học ABC; Quyết định số 123/QĐ-UBND ngày 10/5/2026; Thông báo kết quả số 145/TB-UBND ngày 05/6/2026; không phát hiện tham nhũng, lãng phí, tiêu cực.'
       },
       'C.2': {
         tinTong: 0, tinPhatHien: 0, donTong: 0, donPhatHien: 0, bcTong: 0, bcPhatHien: 0,
         vanBan: 'Báo cáo số 571/BC-UBND ngày 11/12/2026 của UBND xã Lưu Vệ về kết quả công tác tiếp dân, giải quyết khiếu nại, tố cáo năm 2026 trên địa bàn xã Lưu Vệ\n' + BC665,
         ghiChu: 'Hai báo cáo là ví dụ của hai xã, đều không phát sinh nên ghi 0: Báo cáo số 571/BC-UBND (mục II.2) có 123 đơn khiếu nại, kiến nghị, phản ánh, không có đơn tố cáo; Báo cáo số 665/BC-UBND (mục I.3.c) không phát hiện vụ việc qua phản ánh, báo cáo, tố cáo. ' +
-          'Chỉ đếm tin, đơn tố cáo, báo cáo liên quan tham nhũng, lãng phí, tiêu cực; không cộng đơn khiếu nại, kiến nghị thông thường. Có phát sinh thì ghi số tiếp nhận, số vụ phát hiện và ghi Sổ vụ việc; không ghi họ tên người tố cáo, người phản ánh ở bất kỳ ô nào.'
+          'Chỉ đếm tin, đơn tố cáo, báo cáo liên quan tham nhũng, lãng phí, tiêu cực; không cộng đơn khiếu nại, kiến nghị thông thường. Có phát sinh thì ghi số tiếp nhận, số vụ phát hiện và ghi Sổ vụ việc; không ghi họ tên người tố cáo, người phản ánh ở bất kỳ ô nào. Ví dụ giả định khi có phát sinh: tiếp nhận 02 đơn tố cáo liên quan tham nhũng, qua xác minh phát hiện 01 vụ việc thì ghi 2 và 1.'
       },
       'D.1': {
         deXayRa: 0, daXuLy: 0,
         vanBan: BC665,
         ghiChu: 'Không phát sinh trường hợp người đứng đầu, cấp phó bị xử lý trách nhiệm (mục I.3.f của báo cáo) nên ghi 0. ' +
-          'Có phát sinh thì đếm theo số cơ quan, đơn vị, không đếm theo số người; ghi số, ngày văn bản xử lý trách nhiệm, không ghi họ tên.'
+          'Có phát sinh thì đếm theo số cơ quan, đơn vị, không đếm theo số người; ghi số, ngày văn bản xử lý trách nhiệm, không ghi họ tên. Ví dụ giả định khi có phát sinh: 01 đơn vị để xảy ra vụ việc, đã xử lý trách nhiệm người đứng đầu theo Quyết định số 123/QĐ-UBND ngày 10/5/2026 của UBND xã ABC thì ghi 1 và 1.'
       },
       'D.2': {
         viPham: 0, daXuLy: 0,
         vanBan: BC665,
         ghiChu: 'Không phát hiện vụ việc, đối tượng vi phạm (mục I.3 của báo cáo: 0 vụ, 0 đối tượng) nên ghi 0. ' +
-          'Có phát sinh thì ghi số tổ chức, cá nhân vi phạm và số đã xử lý, khớp với Sổ vụ việc; tải quyết định kỷ luật, xử phạt đã che họ tên hoặc chỉ ghi số, ngày quyết định.'
+          'Có phát sinh thì ghi số tổ chức, cá nhân vi phạm và số đã xử lý, khớp với Sổ vụ việc; tải quyết định kỷ luật, xử phạt đã che họ tên hoặc chỉ ghi số, ngày quyết định. Ví dụ giả định khi có phát sinh: 02 cá nhân vi phạm, đã xử lý kỷ luật 02 cá nhân theo các Quyết định số 123/QĐ-UBND, 124/QĐ-UBND ngày 10/5/2026 của UBND xã ABC thì ghi 2 và 2.'
       },
       'D.4.2': {
         phai: 0, da: 0,
         vanBan: BC665,
         ghiChu: 'Không phát sinh tiền, tài sản phải thu hồi (mục I.3 và I.3.e của báo cáo) nên ghi 0. ' +
-          'Có phát sinh thì ghi số tiền phải thu hồi, đã thu hồi bằng biện pháp hành chính, khớp với Sổ vụ việc; tải kết luận hoặc quyết định thu hồi và chứng từ nộp tiền.'
+          'Có phát sinh thì ghi số tiền phải thu hồi, đã thu hồi bằng biện pháp hành chính, khớp với Sổ vụ việc; tải kết luận hoặc quyết định thu hồi và chứng từ nộp tiền. Ví dụ giả định khi có phát sinh: phải thu hồi 45.000.000 đồng theo Quyết định số 123/QĐ-UBND ngày 10/5/2026 của UBND xã ABC, đã nộp ngân sách 45.000.000 đồng.'
       },
       'Đ.2': {
         ghiChu: 'Tiêu chí điểm cộng. Trong kỳ xã không có văn bản kiến nghị cơ quan có thẩm quyền xử lý hành vi tham nhũng, lãng phí, tiêu cực thì để trống ô trên, không tải tệp; báo cáo tình hình chung không thay được. ' +
-          'Có thì ghi số, ký hiệu, ngày, trích yếu văn bản kiến nghị và tải tệp PDF.'
+          'Có thì ghi số, ký hiệu, ngày, trích yếu văn bản kiến nghị và tải tệp PDF. Ví dụ giả định cách ghi: Công văn số 123/UBND-VP ngày 10/5/2026 của UBND xã ABC về việc kiến nghị cơ quan có thẩm quyền xem xét, xử lý hành vi có dấu hiệu tham nhũng trong quản lý, sử dụng đất đai.'
       }
     },
     tep: {
