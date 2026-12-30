@@ -7,6 +7,7 @@
  * - Chỉ gắn tệp đúng loại theo hướng dẫn của tiêu chí; không gắn tệp có số điện thoại, danh sách cá nhân, tên công dân, hồ sơ kỷ luật, tố cáo.
  * - Số liệu lấy đúng theo tệp được gắn. Nhóm C, D: các tệp mẫu đều không phát sinh vụ việc nên ghi 0, Sổ vụ việc để trống;
  *   cách ghi khi có vụ việc nêu ở ô giải trình. Có đưa vụ việc ví dụ vào sổ thì số ở C.1, C.2, D.2, D.4.2 phải khớp (tests/mau.test.js kiểm tra).
+ * - B.1.2.3 khai 0 vụ thì không cần tệp minh chứng (ý kiến của người dùng, 30/12/2026).
  * - Đ.2 để trống: chưa xã nào có văn bản kiến nghị đúng loại; báo cáo chung không thay thế được.
  */
 (function () {
@@ -28,7 +29,6 @@
     duThaoVb: { id: '1C7plVDw8eIEg17BxmGD-O5-zHXuzi8Cb', tenGoc: 'QD 01-2026 va BC 32 lay y kien du thao VBQPPL (xa Quang Binh).pdf', kb: 2250 },
     khXdli: { id: '1Q-dbEe1z9sTQ1g6AKYBOdUb0gZGxfuCy', tenGoc: 'KH 84 ra soat xung dot loi ich 2026 (P Hai Binh).pdf', kb: 594 },
     bcXdli: { id: '1tDAnxzDKy5h4o0igtopwghjWiDsa5NPZ', tenGoc: 'BC 977 ket qua ra soat xung dot loi ich 2026 (xa Ho Vuong).pdf', kb: 561 },
-    vuXdli: { id: '1RP4HpoZo1xht5bdv7TDRtf2DqOjbyowH', tenGoc: 'BC 789 ket qua ngan ngua xung dot loi ich 2026 (xa Hoang Thanh).pdf', kb: 598 },
     khTuKiemTra: { id: '192uj15gkJk8C01Hh0s00H5iR_i3yWcXe', tenGoc: 'KH 113 tu kiem tra noi bo 2026 (xa Dong Tien).pdf', kb: 491 },
     bcTuKiemTra: { id: '1OgaeAiZyyOWwLDDb6I1vQP5c1aWZsYDd', tenGoc: 'BC 590 ket qua tu kiem tra noi bo 2026 (xa Dong Tien).pdf', kb: 681 },
     ungXu: { id: '168FKKK_eAxxXtRFR0Ujaf6_5vfJ6Dyk6', tenGoc: 'QD 1753 va BC 519 thuc hien Quy che ung xu 2026 (xa Luu Ve).pdf', kb: 875 },
@@ -43,8 +43,6 @@
     bcPctn: { id: '1U0uFzuPbFp5wQpcX1K6-4u44BhNLN-CI', tenGoc: 'BC 665 cong tac PCTNLPTC 2026 (xa Van Nho).pdf', kb: 627 }
   };
   var BC665 = 'Báo cáo số 665/BC-UBND ngày 15/12/2026 của UBND xã Văn Nho về công tác phòng, chống tham nhũng, lãng phí, tiêu cực năm 2026; phương hướng, nhiệm vụ năm 2027';
-  // Ô "Đường dẫn công khai" của các tiêu chí mà tệp mẫu chưa có bài đăng tương ứng trên trang của xã
-  var link = function (muc) { return 'https://… (đường dẫn đến đúng bài đăng ở ' + muc + ' trên trang thông tin điện tử của xã)'; };
 
   window.PACA_MAU = { XA: {
     donVi: { ma: 'XA000', ten: 'Xã Mẫu', loai: 'XA', nhom: '' },
@@ -106,8 +104,8 @@
       'B.1.1.3': {
         vanBan: 'Quyết định số 152/QĐ-UBND ngày 04/5/2026 của Chủ tịch UBND xã Mường Chanh ban hành Quy tắc ứng xử, đạo đức nghề nghiệp của cán bộ, công chức, viên chức và người lao động làm việc trong các cơ quan hành chính nhà nước xã Mường Chanh\n' +
           'Báo cáo số 383/BC-UBND ngày 09/12/2026 của UBND xã Mường Chanh về kết quả thực hiện công khai, minh bạch quy tắc ứng xử của người có chức vụ, quyền hạn năm 2026',
-        link: link('chuyên mục Thông tin công khai'),
-        ghiChu: 'Hình thức công khai nêu tại mục II.2 Báo cáo số 383/BC-UBND. Xã tải thêm biên bản, ảnh niêm yết quy tắc ứng xử tại trụ sở hoặc ghi đường dẫn bài đăng. Báo cáo PCTN chung không thay được các tài liệu này.'
+        link: 'https://muongchanh.thanhhoa.gov.vn/niem-yet-cong-khai',
+        ghiChu: 'Đường dẫn ở ô trên là chuyên mục niêm yết công khai của xã; khi nhập thật, ghi đường dẫn đến đúng bài đăng. Hình thức công khai nêu tại mục II.2 Báo cáo số 383/BC-UBND. Xã tải thêm biên bản, ảnh niêm yết quy tắc ứng xử tại trụ sở hoặc ghi đường dẫn bài đăng. Báo cáo PCTN chung không thay được các tài liệu này.'
       },
       'B.1.1.4': {
         vanBan: 'Thông báo số 567/TB-UBND ngày 08/9/2026 của UBND xã Quảng Bình về xét tuyển lao động hợp đồng làm giáo viên, nhân viên hành chính theo Nghị định số 235/2026/NĐ-CP ngành Giáo dục và Đào tạo xã Quảng Bình năm 2026\n' +
@@ -119,22 +117,22 @@
       'B.1.1.5': {
         vanBan: 'Quyết định số 102/QĐ-UBND ngày 12/01/2026 của UBND xã Vĩnh Lộc về việc công bố công khai dự toán ngân sách xã Vĩnh Lộc năm 2026\n' +
           'Quyết định số 652/QĐ-UBND ngày 10/4/2026 của UBND xã Vĩnh Lộc về việc công bố công khai quyết toán thu ngân sách nhà nước trên địa bàn; thu, chi ngân sách địa phương năm 2025, xã Vĩnh Lộc',
-        link: link('chuyên mục Công khai ngân sách'),
-        ghiChu: 'Tệp gồm quyết định và các biểu số liệu kèm theo. Xã nộp thêm văn bản công khai dự toán điều chỉnh, bổ sung, tình hình thực hiện dự toán trong kỳ (nếu có) và ghi đường dẫn nơi đăng tải. Không dùng dự toán của năm sau.'
+        link: 'https://luuve.thanhhoa.gov.vn/cong-khai-ngan-sach/cong-bo-cong-khai-so-lieu-du-toan-ngan-sach-xa-luu-ve-nam-2026-799132',
+        ghiChu: 'Đường dẫn ở ô trên là ví dụ bài đăng công khai dự toán năm 2026 của xã Lưu Vệ. Tệp gồm quyết định và các biểu số liệu kèm theo. Xã nộp thêm văn bản công khai dự toán điều chỉnh, bổ sung, tình hình thực hiện dự toán trong kỳ (nếu có) và ghi đường dẫn nơi đăng tải. Không dùng dự toán của năm sau.'
       },
       'B.1.1.6': {
         vanBan: 'Báo cáo số 1407/BC-UBND ngày 11/12/2026 của UBND xã Nga An về kết quả công khai tài sản công trên địa bàn xã Nga An năm 2026\n' +
           'Kế hoạch số 18/KH-UBND ngày 17/01/2026 của UBND xã Nga An triển khai thực hiện công khai tài sản công trên địa bàn xã Nga An năm 2026\n' +
           'Quyết định số 307/QĐ-UBND ngày 18/9/2026 của UBND xã Nga An về việc ban hành Quy chế chi tiêu nội bộ và quản lý tài sản công của UBND xã Nga An năm 2026 (văn bản kèm theo)',
-        link: link('chuyên mục Thông tin công khai'),
-        ghiChu: 'Nội dung, danh mục, hình thức công khai nêu tại mục II Báo cáo số 1407/BC-UBND: niêm yết tại trụ sở, 06 lượt truyền thanh, công bố tại 03 cuộc họp. ' +
+        link: 'https://ngaan.thanhhoa.gov.vn',
+        ghiChu: 'Đường dẫn ở ô trên là trang thông tin điện tử của xã; khi nhập thật, ghi đường dẫn đến đúng bài đăng. Nội dung, danh mục, hình thức công khai nêu tại mục II Báo cáo số 1407/BC-UBND: niêm yết tại trụ sở, 06 lượt truyền thanh, công bố tại 03 cuộc họp. ' +
           'Xã tải thêm biên bản niêm yết hoặc ghi đường dẫn đăng tải; chỉ nộp quy chế quản lý, sử dụng tài sản công là chưa đủ.'
       },
       'B.1.1.7': {
         vanBan: 'Thông báo số 66/TB-UBND ngày 04/8/2026 của UBND xã Văn Nho về việc công bố, công khai điều chỉnh cục bộ quy hoạch chung các xã Kỳ Tân, Văn Nho, huyện Bá Thước đến năm 2030 (nay là xã Văn Nho, tỉnh Thanh Hóa)\n' +
           'Báo cáo số 662/BC-UBND ngày 14/12/2026 của UBND xã Văn Nho về kết quả công khai, minh bạch về quy hoạch đô thị và nông thôn',
-        link: link('chuyên mục Công khai quy hoạch'),
-        ghiChu: 'Hình thức, hồ sơ, thời gian công khai nêu tại các mục 1, 2, 3 của Thông báo; kết quả nêu tại mục 2.b của Báo cáo. Xã tải thêm biên bản, ảnh niêm yết tại trụ sở; ' +
+        link: 'https://vannho.thanhhoa.gov.vn/cong-khai-quy-hoach',
+        ghiChu: 'Đường dẫn ở ô trên là chuyên mục công khai quy hoạch của xã; khi nhập thật, ghi đường dẫn đến đúng bài đăng. Hình thức, hồ sơ, thời gian công khai nêu tại các mục 1, 2, 3 của Thông báo; kết quả nêu tại mục 2.b của Báo cáo. Xã tải thêm biên bản, ảnh niêm yết tại trụ sở; ' +
           'có kế hoạch sử dụng đất phải công khai trong kỳ thì ghi thêm văn bản công khai kế hoạch đó.'
       },
       'B.1.1.8': {
@@ -157,8 +155,7 @@
       },
       'B.1.2.3': {
         vuPhatHien: 0, vuDaXuLy: 0,
-        vanBan: 'Báo cáo số 789/BC-UBND ngày 14/12/2026 của UBND xã Hoằng Thanh về kết quả thực hiện rà soát, ngăn ngừa "xung đột lợi ích" theo Nghị định số 59/2019/NĐ-CP trên địa bàn xã năm 2026',
-        ghiChu: 'Qua rà soát từng trường hợp xung đột lợi ích (mục II.2 của báo cáo) chưa phát hiện vụ việc nên ghi 0 ở cả hai ô. ' +
+        ghiChu: 'Qua rà soát không phát hiện vụ việc xung đột lợi ích (kết quả rà soát nêu tại báo cáo ở tiêu chí B.1.2.2) nên ghi 0 ở cả hai ô, không phải tải tệp minh chứng. ' +
           'Có vụ việc thì ghi số vụ phát hiện, số vụ đã xử lý xong, tóm tắt từng vụ (không ghi họ tên) và tải văn bản xử lý.'
       },
       'B.1.3.1': {
@@ -265,7 +262,6 @@
       'B.1.1.8': [T.duThaoVb],
       'B.1.2.1': [T.khXdli],
       'B.1.2.2': [T.bcXdli],
-      'B.1.2.3': [T.vuXdli],
       'B.1.3.1': [T.khTuKiemTra],
       'B.1.3.2': [T.bcTuKiemTra],
       'B.1.4': [T.ungXu],

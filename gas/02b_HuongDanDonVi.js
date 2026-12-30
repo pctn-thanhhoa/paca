@@ -93,8 +93,8 @@ var PACA_HD_DON_VI = {
     tl: ['Báo cáo kết quả rà soát xung đột lợi ích (riêng, hoặc mục riêng trong báo cáo công tác PCTN năm 2026 — ghi rõ mục ở ô giải trình)'] },
   'B.1.2.3': {
     qd: 'Liệt kê chi tiết các vụ xung đột lợi ích phát hiện qua rà soát và tình trạng xử lý.',
-    lam: 'Ghi số vụ xung đột lợi ích phát hiện trong kỳ và số vụ đã xử lý xong đến ngày 14/12/2026. Không phát hiện: ghi 0.',
-    tl: ['Danh sách vụ việc xung đột lợi ích (tóm tắt, đã/chưa xử lý; không ghi họ tên)', 'Văn bản xử lý từng vụ (khi có)'],
+    lam: 'Ghi số vụ xung đột lợi ích phát hiện trong kỳ và số vụ đã xử lý xong đến ngày 14/12/2026. Không phát hiện: ghi 0 ở cả hai ô và không phải tải tệp minh chứng ở tiêu chí này.',
+    tl: ['Chỉ khi có vụ việc: danh sách vụ việc xung đột lợi ích (tóm tắt, đã/chưa xử lý; không ghi họ tên)', 'Chỉ khi có vụ việc: văn bản xử lý từng vụ'],
     loi: 'Không đưa vụ án hình sự hoặc văn bản về THTK vào tiêu chí này.' },
   'B.1.3.1': {
     qd: 'Đơn vị ban hành văn bản để kiểm tra việc thực hiện định mức, chế độ, tiêu chuẩn.',

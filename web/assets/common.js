@@ -371,6 +371,11 @@
     return Object.keys(tc.values || {}).some(function (k) { return k !== 'ghiChu' && tc.values[k] !== '' && tc.values[k] != null; });
   }
 
+  /** B.1.2.3 khai 0 vụ xung đột lợi ích: không cần tệp minh chứng (báo cáo rà soát đã nộp ở B.1.2.2). */
+  function khongCanTep(tc) {
+    return tc.ma === 'B.1.2.3' && /^0+$/.test(String(tc.values.vuPhatHien == null ? '' : tc.values.vuPhatHien).trim());
+  }
+
   /** Tiêu chí đã có tệp mà mọi ô ghi văn bản đều trống: trả về ô cần ghi đầu tiên; không thiếu thì ''. */
   function thieuVanBan(tc) {
     if (!st.hs.duocSua || !(tc.files || []).length || pacaYes(tc.values.khongThuocDien)) return '';
@@ -384,6 +389,7 @@
     if (isFilled(tc) && thieuVanBan(tc)) c += ' <span class="badge warn">Đã có tệp, chưa ghi văn bản</span>';
     c += nhomBadge(tc);
     if ((tc.files || []).length) c += ' <span class="badge">' + pacaSoTep(tc.files) + ' tệp</span>';
+    else if (khongCanTep(tc)) c += ' <span class="badge">Không phát sinh, không cần tệp</span>';
     if (tc.thamDinh) c += ' <span class="badge ' + (tc.thamDinh === 'Đạt' ? 'ok' : 'warn') + '">TĐ: ' + esc(tc.thamDinh) + '</span>';
     return c;
   }
@@ -649,8 +655,9 @@
   function updateProgress() {
     var list = st.hs.tieuChi.filter(function (t) { return !t.tuyChon; });
     var n = list.filter(isFilled).length;
-    var coTep = list.filter(function (t) { return (t.files || []).length; }).length;
-    $('#progTxt').textContent = n + '/' + list.length + ' tiêu chí bắt buộc đã nhập; ' + coTep + '/' + list.length + ' tiêu chí có file minh chứng';
+    var canTep = list.filter(function (t) { return (t.files || []).length || !khongCanTep(t); });
+    var coTep = canTep.filter(function (t) { return (t.files || []).length; }).length;
+    $('#progTxt').textContent = n + '/' + list.length + ' tiêu chí bắt buộc đã nhập; ' + coTep + '/' + canTep.length + ' tiêu chí có file minh chứng';
     nhacVanBan();
     $('#progBar').style.width = (list.length ? Math.round(n / list.length * 100) : 0) + '%';
   }
@@ -1064,12 +1071,12 @@
   }
   if (MAU) {
     // bảng tiêu chí, hướng dẫn (các tệp gas/ do demo-loader nạp) rồi tới dữ liệu mẫu
-    napTep('demo/demo-loader.js?v=luu8').then(function () { return window.PACA_DEMO_READY; })
-      .then(function () { return napTep('mau/mau-du-lieu.js?v=luu3'); })
+    napTep('demo/demo-loader.js?v=luu9').then(function () { return window.PACA_DEMO_READY; })
+      .then(function () { return napTep('mau/mau-du-lieu.js?v=luu4'); })
       .then(start, function (e) { $('#loginNote').innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
   } else if (DEMO && !window.PACA_DEMO_API) {
     var s = document.createElement('script');
-    s.src = 'demo/demo-loader.js?v=luu8';
+    s.src = 'demo/demo-loader.js?v=luu9';
     s.onload = function () { window.PACA_DEMO_READY.then(start); };
     document.head.appendChild(s);
   } else {
