@@ -269,6 +269,7 @@
     else if (h.lam) parts.push('<p><b>Cách nhập:</b> ' + esc(h.lam) + '</p>');
     if ((h.tl || []).length) parts.push('<p><b>Văn bản, tài liệu cần tải lên</b> (ban hành trong kỳ 15/12/2025 – 14/12/2026; chọn được nhiều tệp PDF, bổ sung được nhiều lần):</p><ul>' + h.tl.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
     if (h.loi) parts.push('<p class="loi"><b>Tránh lỗi:</b> ' + esc(h.loi) + '</p>');
+    if (h.luuYDo) parts.push('<p class="luuy-do"><b>Lưu ý:</b> ' + esc(h.luuYDo) + '</p>');
     if (h.luuY) parts.push('<p><b>Lưu ý:</b> ' + esc(h.luuY) + '</p>');
     if (h.canCu) parts.push('<p class="muted"><b>Căn cứ:</b> ' + esc(h.canCu) + '</p>');
     return '<div class="hd">' + parts.join('') + '</div>';
@@ -1071,12 +1072,12 @@
   }
   if (MAU) {
     // bảng tiêu chí, hướng dẫn (các tệp gas/ do demo-loader nạp) rồi tới dữ liệu mẫu
-    napTep('demo/demo-loader.js?v=luu9').then(function () { return window.PACA_DEMO_READY; })
+    napTep('demo/demo-loader.js?v=luu10').then(function () { return window.PACA_DEMO_READY; })
       .then(function () { return napTep('mau/mau-du-lieu.js?v=luu5'); })
       .then(start, function (e) { $('#loginNote').innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
   } else if (DEMO && !window.PACA_DEMO_API) {
     var s = document.createElement('script');
-    s.src = 'demo/demo-loader.js?v=luu9';
+    s.src = 'demo/demo-loader.js?v=luu10';
     s.onload = function () { window.PACA_DEMO_READY.then(start); };
     document.head.appendChild(s);
   } else {

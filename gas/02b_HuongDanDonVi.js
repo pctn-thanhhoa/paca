@@ -120,12 +120,14 @@ var PACA_HD_DON_VI = {
     lam: 'Chọn đơn vị đã rà soát, xác định vị trí có nguy cơ tham nhũng cao chưa; ghi số người thuộc diện phải chuyển đổi và số đã chuyển đổi.',
     tl: ['Văn bản rà soát, xác định danh mục vị trí phải chuyển đổi (vị trí có nguy cơ tham nhũng cao)', 'Danh sách người thuộc diện và đã chuyển đổi; quyết định chuyển đổi'] },
   'B.1.9.1': {
+    luuYDo: 'Được sử dụng danh sách, kế hoạch của kỳ kê khai năm 2025, kể cả văn bản ban hành trước ngày 15/12/2025. Đơn vị đã phê duyệt danh sách năm 2026 đến hết ngày 14/12/2026 thì được nộp danh sách năm 2026.',
     luuY: 'Cần đủ bộ minh chứng: kế hoạch kê khai, quyết định phê duyệt danh sách, thông báo, biên bản niêm yết.',
     qd: 'Đơn vị lập danh sách người có nghĩa vụ kê khai tài sản, thu nhập.',
     tl: ['Quyết định hoặc văn bản phê duyệt danh sách người có nghĩa vụ kê khai tài sản, thu nhập năm 2026', 'Kế hoạch hoặc công văn triển khai kê khai'] },
   'B.1.9.2': {
     qd: 'Đơn vị hoàn thành kê khai, công khai bản kê khai tài sản, thu nhập đúng quy định.',
     tl: ['Báo cáo kết quả kê khai, công khai bản kê khai tài sản, thu nhập', 'Biên bản niêm yết hoặc biên bản công bố công khai tại cuộc họp'],
+    luuYDo: 'Được sử dụng kết quả kê khai, công khai của kỳ kê khai năm 2025. Kỳ kê khai năm 2026 chưa đến hạn hoàn thành (trước ngày 31/12/2026) nên không bắt buộc nộp.',
     luuY: 'Không tải bản kê khai tài sản, thu nhập của cá nhân lên hệ thống.' },
   'B.1.10.3': {
     qd: 'Mỗi cơ quan chuyên môn cập nhật thông báo, lịch, biên bản... thể hiện số tháng người đứng đầu trực tiếp tiếp công dân theo quy định.',

@@ -219,7 +219,7 @@ function pacaFieldsFor(c, vaiTro, unit) {
 function pacaHdDonVi(c, vaiTro) {
   var g = (typeof PACA_HD_DON_VI !== 'undefined' ? PACA_HD_DON_VI : {})[c.ma];
   var h = (typeof PACA_HUONG_DAN !== 'undefined' ? PACA_HUONG_DAN : {})[c.ma] || {};
-  if (vaiTro === 'DON_VI' && g) return { qd: g.qd || '', lam: g.lam || '', tl: g.tl || [], loi: g.loi || '', canCu: h.canCu || '', luuY: g.luuY || '' };
+  if (vaiTro === 'DON_VI' && g) return { qd: g.qd || '', lam: g.lam || '', tl: g.tl || [], loi: g.loi || '', canCu: h.canCu || '', luuY: g.luuY || '', luuYDo: g.luuYDo || '' };
   var dm = vaiTro === 'DAU_MOI' && typeof PACA_HD_DAU_MOI !== 'undefined' ? PACA_HD_DAU_MOI[c.ma] : null;
   if (dm) return { qd: h.yeuCau || '', lam: dm.lam, tl: dm.tl, loi: '', canCu: h.canCu || '', luuY: '' };
   return { qd: h.yeuCau || '', lam: h.huongDan || '', tl: [h.taiLieu || c.minhChung || ''].filter(Boolean), loi: '', canCu: h.canCu || '', luuY: '' };

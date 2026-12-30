@@ -6,7 +6,7 @@
   function load(src) {
     return new Promise(function (res, rej) {
       var s = document.createElement('script');
-      s.src = base + src + '?v=luu9'; s.onload = res; s.onerror = function () { rej(new Error('Không nạp được ' + src)); };
+      s.src = base + src + '?v=luu10'; s.onload = res; s.onerror = function () { rej(new Error('Không nạp được ' + src)); };
       document.head.appendChild(s);
     });
   }
