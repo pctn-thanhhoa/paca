@@ -35,7 +35,7 @@
     khChuyenDoi: { id: '1QP2W6uGCh4Gob7fb7B6yYJeqit58RkMs', tenGoc: 'KH 86 chuyen doi vi tri cong tac 2026 (xa Ha Trung).pdf', kb: 644 },
     bcChuyenDoi: { id: '10rkwMxmvAisfvOSDy-nNNDyXjVmaYIWl', tenGoc: 'BC 613 ket qua chuyen doi vi tri cong tac 2026 (xa Hoang Chau).pdf', kb: 1036 },
     raSoatViTri: { id: '1S_1lfaN8H0tUh1yMNNq3A2Ok-jJAvEON', tenGoc: 'BC 749 ra soat vi tri phai chuyen doi 2026 (xa Trung Thanh).pdf', kb: 1423 },
-    khKeKhai: { id: '1rw838OivSL8aD_7mEhkPTNmHEIk3Oty3', tenGoc: 'CV 3156 va QD 1194 ke khai tai san thu nhap 2026 (xa Dien Lu).pdf', kb: 908 },
+    khKeKhai: { id: '1_8TwMaowjWPCL7HifuCSVPVwHHxIgUOw', tenGoc: 'KH 145 va QD 37 phe duyet danh sach ke khai tai san thu nhap 2025 (xa Hau Loc).pdf', kb: 4828 },
     bcKeKhai: { id: '1K5nWD44AGx4ocOEhBZce3PGjeTTIp_Pr', tenGoc: 'BC 03 ket qua ke khai tai san thu nhap 2025 (xa Hoang Son).pdf', kb: 954 },
     tiepDan: { id: '1VZsQRvjPfj0YKRM3vRW3BTVKPLB-6_pl', tenGoc: 'Bien ban, lich va BC 472 tiep cong dan 2026 (P Quang Trung).pdf', kb: 11718 },
     kiemTra: { id: '1SQBJsF6g6alWWcNxgPQrHPjDQPI6o5cF', tenGoc: 'BC 1368 kiem tra noi bo ve PCTN 2026 (P Hai Linh).pdf', kb: 857 },
@@ -189,9 +189,12 @@
           'Xã có người đến hạn thì ghi số người phải chuyển đổi, số đã chuyển đổi trong kỳ; danh sách có thông tin cá nhân thì che trước khi tải.'
       },
       'B.1.9.1': {
-        vanBan: 'Quyết định số 1194/QĐ-UBND ngày 10/11/2026 của Chủ tịch UBND xã Điền Lư ban hành Danh mục người có nghĩa vụ kê khai tài sản, thu nhập hằng năm theo quy định tại khoản 1 Điều 10 Nghị định số 164/2026/NĐ-CP ngày 15/5/2026 của Chính phủ\n' +
-          'Công văn số 3156/UBND-VP ngày 25/11/2026 của UBND xã Điền Lư về việc triển khai kê khai, công khai tài sản, thu nhập năm 2026',
-        ghiChu: 'Nộp đủ hai loại văn bản: văn bản phê duyệt, ban hành danh sách (danh mục) người có nghĩa vụ kê khai và kế hoạch hoặc công văn triển khai kê khai. Danh mục ở tệp mẫu lập theo chức danh, không có họ tên.'
+        vanBan: 'Quyết định số 37/QĐ-UBND ngày 12/01/2026 của Chủ tịch UBND xã Hậu Lộc phê duyệt danh sách người có nghĩa vụ kê khai tài sản, thu nhập năm 2025\n' +
+          'Kế hoạch số 145/KH-UBND ngày 22/12/2025 của UBND xã Hậu Lộc triển khai thực hiện công tác kê khai và công khai các bản kê khai tài sản, thu nhập năm 2025\n' +
+          'Công văn số 1473/UBND-VP ngày 22/12/2025 của UBND xã Hậu Lộc về việc hướng dẫn, thu và nộp bản kê khai tài sản, thu nhập năm 2025',
+        ghiChu: 'Ví dụ sử dụng văn bản của kỳ kê khai năm 2025. Nộp đủ hai loại: văn bản phê duyệt danh sách người có nghĩa vụ kê khai và kế hoạch hoặc công văn triển khai. ' +
+          'Trong tệp mẫu: Công văn số 1473 ở trang 5, Kế hoạch số 145 ở trang 10, Quyết định số 37 ở trang 14; bốn trang đầu là công văn hướng dẫn kê khai năm 2026 xã nộp kèm. ' +
+          'Tệp mẫu chưa có danh sách kèm theo Quyết định; xã tải kèm danh sách của mình.'
       },
       'B.1.9.2': {
         vanBan: 'Báo cáo số 03/BC-UBND ngày 06/01/2026 của UBND xã Hoằng Sơn về kết quả triển khai thực hiện công tác kê khai tài sản, thu nhập năm 2025',
