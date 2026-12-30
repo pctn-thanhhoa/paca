@@ -216,7 +216,7 @@
     var hs = st.hs, dv = hs.donVi;
     $('#dTen').textContent = dv.ma + ' - ' + dv.ten;
     $('#dInfo').innerHTML = 'Trạng thái: ' + badgeTT(dv.trangThai) + (dv.nopLuc ? ' lúc ' + esc(dv.nopLuc) : '') +
-      ' · Người nhập: ' + esc(dv.nguoiNhap || '—') + (dv.dienThoai ? ' · ĐT: ' + esc(dv.dienThoai) : '') + (dv.email ? ' · ' + esc(dv.email) : '') +
+      ' · <b class="lien-he">Người nhập: ' + esc(dv.nguoiNhap || '—') + (dv.dienThoai ? ' · ĐT: ' + esc(dv.dienThoai) : '') + '</b>' + (dv.email ? ' · ' + esc(dv.email) : '') +
       ' · ' + hs.tieuChi.length + ' tiêu chí';
     var html = '', lastTop = '';
     hs.tieuChi.forEach(function (tc) {
