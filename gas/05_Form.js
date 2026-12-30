@@ -11,8 +11,10 @@
 
 /** Mã giả dùng để lưu tệp minh chứng cấp tỉnh (sheet FILE_MINH_CHUNG), không phải một đơn vị đăng nhập. */
 var PACA_MA_TINH = 'TINH';
-/** Minh chứng: mỗi đơn vị, mỗi tiêu chí lưu 01 tệp PDF (trang web tự ghép, tự nối tệp bổ sung: web/assets/ghep-tep.js), tối đa 20 MB. */
+/** Minh chứng: mỗi đơn vị, mỗi tiêu chí lưu 01 tệp PDF (trang web tự ghép, tự nối tệp bổ sung: web/assets/ghep-tep.js).
+ * PACA_FILE_MB: mức ghi trong nhãn, thông báo. PACA_FILE_MB_CHAN: mức trang web và máy chủ thực sự chặn. */
 var PACA_FILE_MB = 20;
+var PACA_FILE_MB_CHAN = 30;
 var PACA_NHAN_TEP = 'Tệp minh chứng (PDF, tổng dung lượng tối đa ' + PACA_FILE_MB + ' MB)';
 
 var PACA_F_VAN_BAN = { k: 'vanBan', t: 'Văn bản, tài liệu minh chứng (số, ký hiệu, ngày, cơ quan ban hành, trích yếu; mỗi văn bản một dòng)', type: 'text', long: true };
@@ -348,7 +350,7 @@ function pacaTenTep(unit, stt, tenGoc) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { PACA_FILE_MB: PACA_FILE_MB, PACA_NHAN_TEP: PACA_NHAN_TEP, pacaKhongDau: pacaKhongDau, pacaThuMucTC: pacaThuMucTC, pacaTenDvTep: pacaTenDvTep, pacaSttTiep: pacaSttTiep, pacaTenTep: pacaTenTep, pacaCleanThanhPhan: pacaCleanThanhPhan, pacaSoTep: pacaSoTep, pacaDauTenGoc: pacaDauTenGoc, pacaCleanValue: pacaCleanValue, pacaGhepO: pacaGhepO, pacaXuLyLuu: pacaXuLyLuu, pacaBangNhau: pacaBangNhau, pacaHdDonVi: pacaHdDonVi, PACA_F_KHONG_THUOC_DIEN: PACA_F_KHONG_THUOC_DIEN,
+  module.exports = { PACA_FILE_MB: PACA_FILE_MB, PACA_FILE_MB_CHAN: PACA_FILE_MB_CHAN, PACA_NHAN_TEP: PACA_NHAN_TEP, pacaKhongDau: pacaKhongDau, pacaThuMucTC: pacaThuMucTC, pacaTenDvTep: pacaTenDvTep, pacaSttTiep: pacaSttTiep, pacaTenTep: pacaTenTep, pacaCleanThanhPhan: pacaCleanThanhPhan, pacaSoTep: pacaSoTep, pacaDauTenGoc: pacaDauTenGoc, pacaCleanValue: pacaCleanValue, pacaGhepO: pacaGhepO, pacaXuLyLuu: pacaXuLyLuu, pacaBangNhau: pacaBangNhau, pacaHdDonVi: pacaHdDonVi, PACA_F_KHONG_THUOC_DIEN: PACA_F_KHONG_THUOC_DIEN,
     pacaFieldsFor: pacaFieldsFor, pacaCriteriaForUnit: pacaCriteriaForUnit, pacaFormList: pacaFormList,
     pacaIsOptional: pacaIsOptional, pacaGroupNames: pacaGroupNames, pacaCleanVuViec: pacaCleanVuViec,
     pacaDoiChieuVuViec: pacaDoiChieuVuViec, pacaCoSoVuViec: pacaCoSoVuViec, pacaOptLabel: pacaOptLabel,

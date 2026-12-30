@@ -194,7 +194,7 @@
     var cho = {}, dang = {}, doi = {}, loiGan = {}, hang = Promise.resolve(); // loiGan: {mã: câu báo lỗi của lần tải gần nhất}
     var dot = 0; // tăng khi đăng xuất, đổi đơn vị: việc đang chạy của đợt trước dừng lại, không gửi tiếp, không cập nhật màn hình
     function conDot(d) { if (d !== dot) throw Object.assign(new Error('đã dừng'), { dung: true }); }
-    var maxB = PACA_FILE_MB * 1048576;
+    var maxB = PACA_FILE_MB_CHAN * 1048576;
     function ds(ma) { return cho[ma] || []; }
     function tong(ma) { return ds(ma).reduce(function (s, f) { return s + f.size; }, 0); }
     function tongCo(ma) { return o.tep(ma).reduce(function (s, f) { return s + (Number(f.kb) || 0) * 1024; }, 0); }
