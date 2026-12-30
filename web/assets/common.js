@@ -262,19 +262,6 @@
     return '<div class="field" data-o><label for="' + id + '">' + esc(f.t) + '</label>' + ctl + '</div>';
   }
 
-  function hdHtml(tc) {
-    var h = tc.hdDv || {}, parts = [];
-    if (h.qd) parts.push('<p><b>Quyết định 47 yêu cầu:</b> ' + esc(h.qd) + '</p>');
-    if (tc.kieu === 'dv') parts.push('<p><b>Cách nhập:</b> ghi số, ký hiệu, ngày, trích yếu các văn bản dưới đây vào ô "Văn bản, tài liệu minh chứng", chọn tệp PDF của <b>tất cả</b> các văn bản đó (xếp theo thứ tự đã ghi), bấm Tải lên, rồi bấm Lưu & Gửi dữ liệu. Đã tải tệp minh chứng là đơn vị <b>đã thực hiện</b>. Không thuộc diện thì đánh dấu ô "không thuộc diện" và ghi lý do.</p>');
-    else if (h.lam) parts.push('<p><b>Cách nhập:</b> ' + esc(h.lam) + '</p>');
-    if ((h.tl || []).length) parts.push('<p><b>Văn bản, tài liệu cần tải lên</b> (ban hành trong kỳ 15/12/2025 – 14/12/2026; chọn được nhiều tệp PDF, bổ sung được nhiều lần):</p><ul>' + h.tl.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
-    if (h.loi) parts.push('<p class="loi"><b>Tránh lỗi:</b> ' + esc(h.loi) + '</p>');
-    if (h.luuYDo) parts.push('<p class="luuy-do"><b>Lưu ý:</b> ' + esc(h.luuYDo) + '</p>');
-    if (h.luuY) parts.push('<p><b>Lưu ý:</b> ' + esc(h.luuY) + '</p>');
-    if (h.canCu) parts.push('<p class="muted"><b>Căn cứ:</b> ' + esc(h.canCu) + '</p>');
-    return '<div class="hd">' + parts.join('') + '</div>';
-  }
-
   function filesHtml(tc) {
     var can = st.hs.duocSua, co = (tc.files || []).length, h = can ? '<p class="muted" style="margin:4px 0">Chọn <b>một hoặc nhiều tệp PDF</b> rồi bấm <b>Tải lên</b>. Muốn bổ sung, chỉ cần chọn thêm tệp mới, <b>không phải tải lại</b> các tệp đã có. Muốn thay tệp, xóa tệp cũ rồi tải tệp mới. Hệ thống tự gộp các tệp thành 01 tệp PDF để lưu trữ.</p>' + ghepTep.html(tc.ma) : window.PACA_GHEP.danhSach(tc.files);
     if (co && st.hs.xem) h += '<p class="muted">Chế độ xem chỉ hiện tên tệp; tệp minh chứng không mở được từ đây.</p>';
@@ -429,7 +416,7 @@
         '<span class="diem">' + fmtNum(tc.max) + ' điểm</span></summary><div class="tc-body"><div>' +
         (tc.yKien ? '<div class="yk"><b>Ý kiến rà soát của Tổ công tác đánh giá:</b> ' + esc(tc.yKien) + '</div>' : '') +
         tc.fields.map(function (f) { return inputHtml(tc, f, dis); }).join('') +
-        filesHtml(tc) + '</div><div>' + hdHtml(tc) + '</div></div></details>';
+        filesHtml(tc) + '</div><div>' + window.PACA_HD_HTML(tc) + '</div></div></details>';
     });
     if (!hs.tieuChi.length) html = '<div class="alert info">Đơn vị chưa được giao tiêu chí nào trên hệ thống. Nếu Thanh tra tỉnh đề nghị cung cấp số liệu, vui lòng liên hệ nhóm Zalo "Nhóm nhập liệu TD, GQKNTC, TT, Thanh tra CQ 2 cấp" (https://zalo.me/g/ypzuxoni9udlf0rzyspe).</div>';
     $('#criteria').innerHTML = html;

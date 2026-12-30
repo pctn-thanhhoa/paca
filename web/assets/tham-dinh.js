@@ -198,7 +198,6 @@
       return '<div class="kv">' + esc(f.t) + ': <b>' + (s === '' ? '<span class="muted">—</span>' : esc(s)) + '</b></div>';
     }).join('');
     var opts = (st.hs.tdLabels || []).map(function (l) { return '<option' + (l === tc.thamDinh ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('');
-    var h = tc.hd || {};
     return '<details class="tc" data-tc="' + esc(tc.ma) + '"><summary><span class="ma">' + esc(tc.ma) + '</span><span class="ten">' + esc(tc.ten) +
       '<br><span class="chips">' + chips(tc) + '</span></span><span class="diem">' + fmtNum(tc.max) + ' điểm</span></summary>' +
       '<div class="tc-body"><div>' + data +
@@ -210,9 +209,7 @@
       '<div class="tools" style="margin-top:6px"><button class="btn nho" type="button" data-save="' + esc(tc.ma) + '">Lưu rà soát</button>' +
       '<button class="btn nho xanhla" type="button" data-dat="' + esc(tc.ma) + '">Đạt</button>' +
       '<span class="muted" data-ky="' + esc(tc.ma) + '">' + (tc.nguoiThamDinh ? 'Đã rà soát: ' + esc(tc.nguoiThamDinh) : '') + '</span></div></div>' +
-      '</div><div><div class="hd"><p><b>Cách tính điểm:</b> ' + esc(tc.cachTinh) + '</p>' +
-      (h.taiLieu || tc.minhChung ? '<p><b>Tài liệu minh chứng:</b> ' + esc(h.taiLieu || tc.minhChung) + '</p>' : '') +
-      (h.huongDan ? '<p><b>Hướng dẫn:</b> ' + esc(h.huongDan) + '</p>' : '') + '</div></div></div></details>';
+      '</div><div>' + window.PACA_HD_HTML(tc) + '</div></div></details>';
   }
 
   function renderDetail() {
@@ -480,7 +477,7 @@
 
   if (DEMO && !window.PACA_DEMO_API) {
     var sc = document.createElement('script');
-    sc.src = 'demo/demo-loader.js?v=luu8';
+    sc.src = 'demo/demo-loader.js?v=luu13';
     sc.onload = function () { window.PACA_DEMO_READY.then(start); };
     document.head.appendChild(sc);
   } else document.addEventListener('DOMContentLoaded', start);
