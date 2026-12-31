@@ -299,11 +299,12 @@
   /**
    * Dựng PDF trên trình duyệt: vẽ từng trang bằng phông Times New Roman của máy (200 điểm/inch, thang xám) rồi đóng vào PDF.
    * Trang là hình nên không cần nhúng phông tiếng Việt; chữ trong tệp không bôi đen, sao chép được.
+   * Đoạn chữ có url: vẽ màu xanh, gạch chân và đặt vùng bấm mở đường dẫn; trang có đường dẫn lưu ảnh màu.
    * d = { list: [{ ten, theoDoi, tk: { daNhap, phaiNhap } }], tongSo, phamVi, luc, nam } -> Promise<Uint8Array>. Đơn vị xếp theo người theo dõi.
    */
   function donDocPdf(d) {
     var R = 595.28, C = 841.89, TRAI = 85.05, PHAI = 42.5, TREN = 56.7, DUOI = 56.7, RONG_IN = R - TRAI - PHAI, TL = 200 / 72, CO = 14, DONG = 17, LE = 4.5;
-    var trang = [], g, y;
+    var trang = [], lienKet = [], g, y; // lienKet: { trang, url, x, y, w } theo điểm, gốc ở góc trên bên trái
     function font(o) { g.font = (o.i ? 'italic ' : '') + (o.b ? 'bold ' : '') + (o.sz || CO) + 'px "Times New Roman", "Liberation Serif", Tinos, serif'; }
     function trangMoi() {
       var c = document.createElement('canvas');
@@ -314,7 +315,7 @@
       trang.push(c); y = TREN;
       if (trang.length > 1) { font({ sz: 13 }); var s = String(trang.length); g.fillText(s, (R - g.measureText(s).width) / 2, 40); }
     }
-    /** Ngắt dòng các đoạn chữ [{ t, b, i }] theo bề rộng: mỗi dòng = { tu: [{ t, r, x }], rong }. */
+    /** Ngắt dòng các đoạn chữ [{ t, b, i, url }] theo bề rộng: mỗi dòng = { tu: [{ t, r, x }], rong }. */
     function ngat(runs, rong, o) {
       var ds = [{ tu: [], rong: 0 }];
       runs.forEach(function (r) {
@@ -331,7 +332,17 @@
     function ve(ds, x, y0, rong, o) {
       ds.forEach(function (dong, i) {
         var x0 = x + (o.giua ? (rong - dong.rong) / 2 : 0);
-        dong.tu.forEach(function (k) { font({ b: k.r.b || o.b, i: k.r.i, sz: o.sz }); g.fillText(k.t, x0 + k.x, y0 + i * DONG + 13); });
+        dong.tu.forEach(function (k) {
+          var kx = x0 + k.x, ky = y0 + i * DONG + 13;
+          font({ b: k.r.b || o.b, i: k.r.i, sz: o.sz });
+          if (k.r.url) {
+            var kw = g.measureText(k.t).width;
+            g.fillStyle = '#0563c1'; g.fillRect(kx, ky + 1.5, kw, 0.7);
+            lienKet.push({ trang: trang.length - 1, url: k.r.url, x: kx, y: ky - 12, w: kw });
+          }
+          g.fillText(k.t, kx, ky);
+          g.fillStyle = '#000';
+        });
       });
     }
     function doan(runs, o) {
@@ -352,6 +363,7 @@
       });
       y += cao;
     }
+    var TRANG_NHAP = 'https://pctn-thanhhoa.github.io/paca/web/nhap-lieu.html';
     var TIEU_DE = ['STT', 'Đơn vị cần đôn đốc', 'Trạng thái', 'Chuyên viên theo dõi'];
 
     var thuTu = []; // giữ các đơn vị của một người liền nhau
@@ -365,6 +377,7 @@
     doan([{ t: '(Theo dữ liệu trên hệ thống PACA lúc ' + d.luc + ')', i: true }], { giua: true, sz: 13, sau: 8 });
     if (d.phamVi) doan([{ t: 'Phạm vi: ' + d.phamVi + '.' }], { sau: 3 });
     doan([{ t: 'Số đơn vị cần đôn đốc: ' }, { t: ds.length + '/' + d.tongSo, b: true }, { t: ', trong đó ' + chuaNhap + ' đơn vị chưa nhập, ' + (ds.length - chuaNhap) + ' đơn vị đã nhập nhưng chưa đủ tiêu chí.' }], { sau: 3 });
+    doan([{ t: 'Đề nghị các đơn vị truy cập ' }, { t: TRANG_NHAP, url: TRANG_NHAP }, { t: ' để bổ sung, hoàn thành số liệu, tài liệu minh chứng.' }], { sau: 3 });
     doan([{ t: 'Cột Trạng thái ghi số tiêu chí đã nhập/số tiêu chí phải nhập' + (ds.some(function (u) { return u.tk.coTep; }) ? '; số trong ngoặc là số tiêu chí đã tải tệp minh chứng nhưng chưa ghi văn bản, số liệu nên chưa tính là đã nhập.' : '.') }], { sau: 6 });
     dongBang(TIEU_DE, true);
     ds.forEach(function (u, i) { dongBang([String(i + 1), u.ten, u.tk.daNhap + '/' + u.tk.phaiNhap + (u.tk.coTep ? ' (' + u.tk.coTep + ' có tệp)' : ''), u.theoDoi || '']); });
@@ -372,13 +385,21 @@
     return window.PACA_GHEP.thuVien().then(function (L) {
       return L.PDFDocument.create().then(function (doc) {
         doc.setTitle('Danh sách đơn vị cần đôn đốc');
-        trang.forEach(function (c) {
-          var px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, xam = new Uint8Array(c.width * c.height);
-          for (var i = 0; i < xam.length; i++) xam[i] = px[i * 4 + 1];
-          var anh = doc.context.register(doc.context.flateStream(xam, { Type: 'XObject', Subtype: 'Image', Width: c.width, Height: c.height, ColorSpace: 'DeviceGray', BitsPerComponent: 8 }));
+        trang.forEach(function (c, so) {
+          var lk = lienKet.filter(function (l) { return l.trang === so; }), kenh = lk.length ? 3 : 1;
+          var px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, diem = new Uint8Array(c.width * c.height * kenh);
+          for (var i = 0, j = 0; i < px.length; i += 4) {
+            if (kenh === 1) diem[j++] = px[i + 1];
+            else { diem[j++] = px[i]; diem[j++] = px[i + 1]; diem[j++] = px[i + 2]; }
+          }
+          var anh = doc.context.register(doc.context.flateStream(diem, { Type: 'XObject', Subtype: 'Image', Width: c.width, Height: c.height, ColorSpace: kenh === 1 ? 'DeviceGray' : 'DeviceRGB', BitsPerComponent: 8 }));
           var pg = doc.addPage([R, C]);
           pg.node.setXObject(L.PDFName.of('Trang'), anh);
           pg.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(R, 0, 0, C, 0, 0), L.drawObject('Trang'), L.popGraphicsState());
+          if (lk.length) pg.node.set(L.PDFName.of('Annots'), doc.context.obj(lk.map(function (l) {
+            return doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [l.x, C - l.y - 16, l.x + l.w, C - l.y], Border: [0, 0, 0],
+              A: { Type: 'Action', S: 'URI', URI: L.PDFString.of(l.url) } }));
+          })));
         });
         return doc.save();
       });
