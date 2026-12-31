@@ -297,14 +297,15 @@
 
   // ---------------- Danh sách đơn vị cần đôn đốc (PDF, A4 dọc) ----------------
   /**
-   * Dựng PDF trên trình duyệt: vẽ từng trang bằng phông Times New Roman của máy (200 điểm/inch, thang xám) rồi đóng vào PDF.
+   * Dựng PDF trên trình duyệt: vẽ từng trang bằng phông Times New Roman của máy (300 điểm/inch, thang xám) rồi đóng vào PDF.
    * Trang là hình nên không cần nhúng phông tiếng Việt; chữ trong tệp không bôi đen, sao chép được.
-   * Đoạn chữ có url: vẽ màu xanh, gạch chân và đặt vùng bấm mở đường dẫn; trang có đường dẫn lưu ảnh màu.
+   * Riêng đoạn chữ có url (chỉ dùng chữ không dấu) là chữ thật màu xanh, gạch chân, kèm vùng bấm: Foxit Reader ở công cụ Select Text
+   * không mở được liên kết đặt trên trang chỉ có hình.
    * d = { list: [{ ten, theoDoi, tk: { daNhap, phaiNhap } }], tongSo, phamVi, luc, nam } -> Promise<Uint8Array>. Đơn vị xếp theo người theo dõi.
    */
   function donDocPdf(d) {
-    var R = 595.28, C = 841.89, TRAI = 85.05, PHAI = 42.5, TREN = 56.7, DUOI = 56.7, RONG_IN = R - TRAI - PHAI, TL = 200 / 72, CO = 14, DONG = 17, LE = 4.5;
-    var trang = [], lienKet = [], g, y; // lienKet: { trang, url, x, y, w } theo điểm, gốc ở góc trên bên trái
+    var R = 595.28, C = 841.89, TRAI = 85.05, PHAI = 42.5, TREN = 56.7, DUOI = 56.7, RONG_IN = R - TRAI - PHAI, TL = 300 / 72, CO = 14, DONG = 17, LE = 4.5;
+    var trang = [], lienKet = [], g, y; // lienKet: { trang, url, t, x, y (chân chữ), w, sz } theo điểm, gốc ở góc trên bên trái
     function font(o) { g.font = (o.i ? 'italic ' : '') + (o.b ? 'bold ' : '') + (o.sz || CO) + 'px "Times New Roman", "Liberation Serif", Tinos, serif'; }
     function trangMoi() {
       var c = document.createElement('canvas');
@@ -336,12 +337,10 @@
           var kx = x0 + k.x, ky = y0 + i * DONG + 13;
           font({ b: k.r.b || o.b, i: k.r.i, sz: o.sz });
           if (k.r.url) {
-            var kw = g.measureText(k.t).width;
-            g.fillStyle = '#0563c1'; g.fillRect(kx, ky + 1.5, kw, 0.7);
-            lienKet.push({ trang: trang.length - 1, url: k.r.url, x: kx, y: ky - 12, w: kw });
+            lienKet.push({ trang: trang.length - 1, url: k.r.url, t: k.t, x: kx, y: ky, w: g.measureText(k.t).width, sz: o.sz || CO });
+            return;
           }
           g.fillText(k.t, kx, ky);
-          g.fillStyle = '#000';
         });
       });
     }
@@ -384,20 +383,24 @@
 
     return window.PACA_GHEP.thuVien().then(function (L) {
       return L.PDFDocument.create().then(function (doc) {
+        return doc.embedFont(L.StandardFonts.TimesRoman).then(function (phong) { return { doc: doc, phong: phong }; });
+      }).then(function (o) {
+        var doc = o.doc, xanh = L.rgb(5 / 255, 99 / 255, 193 / 255);
         doc.setTitle('Danh sách đơn vị cần đôn đốc');
         trang.forEach(function (c, so) {
-          var lk = lienKet.filter(function (l) { return l.trang === so; }), kenh = lk.length ? 3 : 1;
-          var px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, diem = new Uint8Array(c.width * c.height * kenh);
-          for (var i = 0, j = 0; i < px.length; i += 4) {
-            if (kenh === 1) diem[j++] = px[i + 1];
-            else { diem[j++] = px[i]; diem[j++] = px[i + 1]; diem[j++] = px[i + 2]; }
-          }
-          var anh = doc.context.register(doc.context.flateStream(diem, { Type: 'XObject', Subtype: 'Image', Width: c.width, Height: c.height, ColorSpace: kenh === 1 ? 'DeviceGray' : 'DeviceRGB', BitsPerComponent: 8 }));
+          var lk = lienKet.filter(function (l) { return l.trang === so; });
+          var px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, xam = new Uint8Array(c.width * c.height);
+          for (var i = 0; i < xam.length; i++) xam[i] = px[i * 4 + 1];
+          var anh = doc.context.register(doc.context.flateStream(xam, { Type: 'XObject', Subtype: 'Image', Width: c.width, Height: c.height, ColorSpace: 'DeviceGray', BitsPerComponent: 8 }));
           var pg = doc.addPage([R, C]);
           pg.node.setXObject(L.PDFName.of('Trang'), anh);
           pg.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(R, 0, 0, C, 0, 0), L.drawObject('Trang'), L.popGraphicsState());
+          lk.forEach(function (l) {
+            pg.drawText(l.t, { x: l.x, y: C - l.y, size: l.sz * l.w / o.phong.widthOfTextAtSize(l.t, l.sz), font: o.phong, color: xanh });
+            pg.drawRectangle({ x: l.x, y: C - l.y - 2.2, width: l.w, height: 0.7, color: xanh });
+          });
           if (lk.length) pg.node.set(L.PDFName.of('Annots'), doc.context.obj(lk.map(function (l) {
-            return doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [l.x, C - l.y - 16, l.x + l.w, C - l.y], Border: [0, 0, 0],
+            return doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', F: 4, Rect: [l.x, C - l.y - 4, l.x + l.w, C - l.y + 12], Border: [0, 0, 0],
               A: { Type: 'Action', S: 'URI', URI: L.PDFString.of(l.url) } }));
           })));
         });
