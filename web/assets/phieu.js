@@ -296,16 +296,34 @@
   }
 
   // ---------------- Danh sách đơn vị cần đôn đốc (PDF, A4 dọc) ----------------
+  /** Phông 1 byte không nhúng cho lớp chữ ẩn: mỗi ký tự có mặt trong danh sách nhận một mã, bảng ToUnicode trả lại đúng chữ Việt.
+   * Trả về { ref, ma(chuỗi) -> mã hex, rong(chuỗi) -> bề rộng ở cỡ chữ 1 }. */
+  function lopChu(L, doc, chu) {
+    var ctx = doc.context, g = document.createElement('canvas').getContext('2d'), ma = { ' ': 32 }, kt = [' '], hex = function (n, d) { return ('000' + n.toString(16).toUpperCase()).slice(-d); };
+    g.font = '1000px "Times New Roman", "Liberation Serif", Tinos, serif';
+    chu.forEach(function (tr) { tr.forEach(function (d) { d.t = d.t.normalize('NFC'); d.t.split('').forEach(function (c) { if (!ma[c] && kt.length < 223) { ma[c] = 32 + kt.length; kt.push(c); } }); }); });
+    var W = kt.map(function (c) { return Math.round(g.measureText(c).width); }), dong = [];
+    for (var i = 0; i < kt.length; i += 100) {
+      var p = kt.slice(i, i + 100);
+      dong.push(p.length + ' beginbfchar\n' + p.map(function (c, j) { return '<' + hex(32 + i + j, 2) + '> <' + hex(c.charCodeAt(0), 4) + '>'; }).join('\n') + '\nendbfchar');
+    }
+    var uni = ctx.register(ctx.flateStream('/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n' +
+      '1 begincodespacerange\n<00> <FF>\nendcodespacerange\n' + dong.join('\n') + '\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend'));
+    var mt = ctx.register(ctx.obj({ Type: 'FontDescriptor', FontName: 'TimesNewRomanPSMT', Flags: 32, FontBBox: [-568, -307, 2046, 1039], ItalicAngle: 0, Ascent: 891, Descent: -216, CapHeight: 662, StemV: 82 }));
+    var ref = ctx.register(ctx.obj({ Type: 'Font', Subtype: 'TrueType', BaseFont: 'TimesNewRomanPSMT', Encoding: 'WinAnsiEncoding', FirstChar: 32, LastChar: 31 + kt.length, Widths: W, FontDescriptor: mt, ToUnicode: uni }));
+    return { ref: ref, ma: function (t) { return t.split('').map(function (c) { return hex(ma[c] || 32, 2); }).join(''); },
+      rong: function (t) { return t.split('').reduce(function (n, c) { return n + W[(ma[c] || 32) - 32]; }, 0) / 1000; } };
+  }
+
   /**
-   * Dựng PDF trên trình duyệt: vẽ từng trang bằng phông Times New Roman của máy (300 điểm/inch, thang xám) rồi đóng vào PDF.
-   * Trang là hình nên không cần nhúng phông tiếng Việt; chữ trong tệp không bôi đen, sao chép được.
-   * Riêng đoạn chữ có url (chỉ dùng chữ không dấu) là chữ thật màu xanh, gạch chân, kèm vùng bấm: Foxit Reader ở công cụ Select Text
-   * không mở được liên kết đặt trên trang chỉ có hình.
+   * Dựng PDF trên trình duyệt: vẽ từng trang bằng phông Times New Roman của máy (300 điểm/inch, 16 mức xám cho nhẹ tệp) rồi đóng vào PDF.
+   * Trang là hình nên không cần nhúng phông tiếng Việt; phủ lớp chữ ẩn (lopChu) đúng vị trí để chọn, sao chép, tìm kiếm được.
+   * Đoạn chữ có url: gạch chân, tô xanh và đặt vùng bấm. Foxit Reader 7 chỉ mở liên kết ở công cụ Hand (Alt+3), công cụ Select Text chỉ bôi đen chữ.
    * d = { list: [{ ten, theoDoi, tk: { daNhap, phaiNhap } }], tongSo, phamVi, luc, nam } -> Promise<Uint8Array>. Đơn vị xếp theo người theo dõi.
    */
   function donDocPdf(d) {
     var R = 595.28, C = 841.89, TRAI = 85.05, PHAI = 42.5, TREN = 56.7, DUOI = 56.7, RONG_IN = R - TRAI - PHAI, TL = 300 / 72, CO = 14, DONG = 17, LE = 4.5;
-    var trang = [], lienKet = [], g, y; // lienKet: { trang, url, t, x, y (chân chữ), w, sz } theo điểm, gốc ở góc trên bên trái
+    var trang = [], chu = [], lienKet = [], g, y; // chu: chữ từng trang [{ t, x, y (chân chữ), rong, sz }]; lienKet: { trang, url, x, y, w }; đơn vị điểm, gốc ở góc trên bên trái
     function font(o) { g.font = (o.i ? 'italic ' : '') + (o.b ? 'bold ' : '') + (o.sz || CO) + 'px "Times New Roman", "Liberation Serif", Tinos, serif'; }
     function trangMoi() {
       var c = document.createElement('canvas');
@@ -313,8 +331,8 @@
       g = c.getContext('2d', { willReadFrequently: true });
       g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
       g.scale(TL, TL); g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineWidth = 0.5; g.textBaseline = 'alphabetic';
-      trang.push(c); y = TREN;
-      if (trang.length > 1) { font({ sz: 13 }); var s = String(trang.length); g.fillText(s, (R - g.measureText(s).width) / 2, 40); }
+      trang.push(c); chu.push([]); y = TREN;
+      if (trang.length > 1) { font({ sz: 13 }); var s = String(trang.length), rs = g.measureText(s).width; g.fillText(s, (R - rs) / 2, 40); chu[chu.length - 1].push({ t: s, x: (R - rs) / 2, y: 40, rong: rs, sz: 13 }); }
     }
     /** Ngắt dòng các đoạn chữ [{ t, b, i, url }] theo bề rộng: mỗi dòng = { tu: [{ t, r, x }], rong }. */
     function ngat(runs, rong, o) {
@@ -332,15 +350,18 @@
     }
     function ve(ds, x, y0, rong, o) {
       ds.forEach(function (dong, i) {
-        var x0 = x + (o.giua ? (rong - dong.rong) / 2 : 0);
+        var x0 = x + (o.giua ? (rong - dong.rong) / 2 : 0), ky = y0 + i * DONG + 13, cuoi = null;
         dong.tu.forEach(function (k) {
-          var kx = x0 + k.x, ky = y0 + i * DONG + 13;
+          var kx = x0 + k.x, kw;
           font({ b: k.r.b || o.b, i: k.r.i, sz: o.sz });
-          if (k.r.url) {
-            lienKet.push({ trang: trang.length - 1, url: k.r.url, t: k.t, x: kx, y: ky, w: g.measureText(k.t).width, sz: o.sz || CO });
-            return;
-          }
           g.fillText(k.t, kx, ky);
+          kw = g.measureText(k.t).width;
+          if (k.r.url) {
+            g.fillRect(kx, ky + 1.5, kw, 0.7);
+            lienKet.push({ trang: trang.length - 1, url: k.r.url, x: kx, y: ky, w: kw });
+          }
+          if (cuoi && cuoi.r === k.r) { cuoi.t += k.t; cuoi.rong += kw; } // các từ liền nhau cùng kiểu gộp thành một đoạn chữ
+          else chu[chu.length - 1].push(cuoi = { t: k.t, r: k.r, x: kx, y: ky, rong: kw, sz: o.sz || CO });
         });
       });
     }
@@ -383,24 +404,25 @@
 
     return window.PACA_GHEP.thuVien().then(function (L) {
       return L.PDFDocument.create().then(function (doc) {
-        return doc.embedFont(L.StandardFonts.TimesRoman).then(function (phong) { return { doc: doc, phong: phong }; });
-      }).then(function (o) {
-        var doc = o.doc, xanh = L.rgb(5 / 255, 99 / 255, 193 / 255);
         doc.setTitle('Danh sách đơn vị cần đôn đốc');
+        var N = L.PDFName.of, ph = lopChu(L, doc, chu), s2 = function (n) { return n.toFixed(2); };
         trang.forEach(function (c, so) {
-          var lk = lienKet.filter(function (l) { return l.trang === so; });
-          var px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, xam = new Uint8Array(c.width * c.height);
-          for (var i = 0; i < xam.length; i++) xam[i] = px[i * 4 + 1];
-          var anh = doc.context.register(doc.context.flateStream(xam, { Type: 'XObject', Subtype: 'Image', Width: c.width, Height: c.height, ColorSpace: 'DeviceGray', BitsPerComponent: 8 }));
-          var pg = doc.addPage([R, C]);
-          pg.node.setXObject(L.PDFName.of('Trang'), anh);
-          pg.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(R, 0, 0, C, 0, 0), L.drawObject('Trang'), L.popGraphicsState());
-          lk.forEach(function (l) {
-            pg.drawText(l.t, { x: l.x, y: C - l.y, size: l.sz * l.w / o.phong.widthOfTextAtSize(l.t, l.sz), font: o.phong, color: xanh });
-            pg.drawRectangle({ x: l.x, y: C - l.y - 2.2, width: l.w, height: 0.7, color: xanh });
-          });
-          if (lk.length) pg.node.set(L.PDFName.of('Annots'), doc.context.obj(lk.map(function (l) {
-            return doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', F: 4, Rect: [l.x, C - l.y - 4, l.x + l.w, C - l.y + 12], Border: [0, 0, 0],
+          var px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, hang = (c.width + 1) >> 1, xam = new Uint8Array(hang * c.height);
+          for (var h = 0, i = 0; h < c.height; h++) for (var k = 0; k < c.width; k++, i += 4) xam[h * hang + (k >> 1)] |= Math.round(px[i + 1] / 17) << (k & 1 ? 0 : 4);
+          var anh = doc.context.register(doc.context.flateStream(xam, { Type: 'XObject', Subtype: 'Image', Width: c.width, Height: c.height, ColorSpace: 'DeviceGray', BitsPerComponent: 4 }));
+          var pg = doc.addPage([R, C]), lk = lienKet.filter(function (l) { return l.trang === so; }), nd = 'q ' + R + ' 0 0 ' + C + ' 0 0 cm /Trang Do Q\n';
+          pg.node.setXObject(N('Trang'), anh);
+          pg.node.setFontDictionary(N('Chu'), ph.ref);
+          if (lk.length) { // tô xanh đường dẫn: chế độ hòa Screen chỉ đổi màu nét chữ đen, giữ nền trắng
+            pg.node.setExtGState(N('Xanh'), doc.context.obj({ Type: 'ExtGState', BM: 'Screen' }));
+            nd += lk.map(function (l) { return 'q /Xanh gs 0.02 0.39 0.76 rg ' + [l.x, C - l.y - 4, l.w, DONG].map(s2).join(' ') + ' re f Q\n'; }).join('');
+          }
+          nd += 'BT 3 Tr\n' + chu[so].map(function (t) {
+            return '/Chu ' + t.sz + ' Tf ' + s2(100 * t.rong / (ph.rong(t.t) * t.sz || 1)) + ' Tz 1 0 0 1 ' + s2(t.x) + ' ' + s2(C - t.y) + ' Tm <' + ph.ma(t.t) + '> Tj';
+          }).join('\n') + '\nET';
+          pg.node.set(N('Contents'), doc.context.register(doc.context.flateStream(nd)));
+          if (lk.length) pg.node.set(N('Annots'), doc.context.obj(lk.map(function (l) {
+            return doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', F: 4, H: 'I', P: pg.ref, Rect: [l.x, C - l.y - 4, l.x + l.w, C - l.y + DONG - 4], Border: [0, 0, 0],
               A: { Type: 'Action', S: 'URI', URI: L.PDFString.of(l.url) } }));
           })));
         });
